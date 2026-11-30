@@ -153,6 +153,7 @@ document.addEventListener('DOMContentLoaded', () => {
     modalTitle.textContent = t('createTitle');
     submitBtn.textContent = t('add');
     modalOverlay.classList.remove('hidden');
+    tourNotify('create-open');
   }
 
   function openModalForEdit(item) {
@@ -175,6 +176,7 @@ document.addEventListener('DOMContentLoaded', () => {
     modalTitle.textContent = t('editTitle');
     submitBtn.textContent = t('save');
     modalOverlay.classList.remove('hidden');
+    tourNotify('edit-open');
   }
 
   function closeModal() {
@@ -195,6 +197,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.body.classList.toggle('edit-mode', on);
     showToast(on ? t('editOn') : t('editOff'));
     haptic('medium');
+    tourNotify(on ? 'edit-on' : 'edit-off');
   }
 
   plusBtn.addEventListener('pointerdown', () => {
@@ -653,6 +656,7 @@ document.addEventListener('DOMContentLoaded', () => {
         openModalForEdit(item);
         return;
       }
+      if (tourActive) return; // во время обучения ссылки не открываем
       if (item.link) {
         if (tg) tg.openLink(item.link);
         else window.open(item.link, '_blank');
@@ -823,6 +827,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.body.classList.add('share-mode');
     shareHint.classList.remove('hidden');
     renderList();
+    tourNotify('share-on');
   }
 
   function exitShareMode() {
@@ -920,6 +925,7 @@ document.addEventListener('DOMContentLoaded', () => {
       await copyText(linkPromise);
       exitShareMode();
       showToast(t('linkCopied'));
+      tourNotify('share-done');
     } catch (err) {
       console.error(err);
       shareBtn.disabled = false;
@@ -1012,6 +1018,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const byKey = new Map(visibleUnits.map((u) => [u.key, u]));
     visibleUnits = visibleKeys.map((k) => byKey.get(k)).filter(Boolean);
     await saveOrder(visibleKeys);
+    tourNotify('dragged');
   }
 
   // Новый порядок видимых блоков занимает те же «места», что они занимали в полном списке,
@@ -1061,6 +1068,7 @@ document.addEventListener('DOMContentLoaded', () => {
     submitBtn.disabled = true;
     submitBtn.textContent = editingId ? t('saving') : t('adding');
 
+    const wasEdit = !!editingId;
     try {
       const title = titleInput.value.trim();
       const price = Number(numberInput.value) || 0;
@@ -1121,6 +1129,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       closeModal();
       await loadItems();
+      tourNotify(wasEdit ? 'saved' : 'created');
     } catch (err) {
       console.error(err);
       alert(t('errGeneric'));
@@ -1130,9 +1139,26 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
+  // Пример записи для обучения: создаётся, если человек пропустил создание своей и список пуст
+  async function createSampleRecord() {
+    const { error } = await sb.from(TABLE).insert([{
+      user_id: userId,
+      title: t('sampleTitle'),
+      price: 0,
+      link: '',
+      photo_url: null,
+      group_name: null,
+      sort_order: sortOrderForNew(null),
+      price_auto: false,
+      price_checked_at: null
+    }]);
+    if (error) { console.error(error); return; }
+    await loadItems();
+  }
+
   // ===== Удаление записи =====
   async function deleteItem(id) {
-    if (viewerMode || shareMode) return;
+    if (viewerMode || shareMode || tourActive) return;
     if (!confirm(t('confirmDelete'))) return;
     const { error } = await sb.from(TABLE).delete().eq('id', id).eq('user_id', userId);
     if (error) {
@@ -1150,6 +1176,7 @@ document.addEventListener('DOMContentLoaded', () => {
   filterBtn.addEventListener('click', (e) => {
     e.stopPropagation();
     filterPanel.classList.toggle('hidden');
+    if (!filterPanel.classList.contains('hidden')) tourNotify('filters-open');
   });
 
   document.addEventListener('click', (e) => {
@@ -1241,89 +1268,152 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // ===== Интерактивное обучение =====
-  // Каждый шаг подсвечивает нужное место, сверху показывает подсказку с крестиком.
-  // Подсказка пропадает сама через TOUR_STEP_MS: тогда обучение переходит к следующему шагу.
-  // Крестик закрывает обучение целиком.
+  // Человек сам нажимает то, что подсвечено: подсвеченное место «пропускает» нажатия, всё остальное закрыто.
+  // Шаги бывают двух видов:
+  //   waitFor — ждём действия (нажал «+», удержал «+», создал запись...), кнопки «Далі» нет;
+  //   next    — справочный шаг (поля формы, нижняя панель...): есть кнопка «Далі».
+  // Через TOUR_STEP_MS подсказка пропадает: справочный шаг сам переходит дальше, а шаг с действием
+  // просто прячет подсказку (подсвеченное место остаётся; тап по затемнению показывает её снова).
+  // «Пропустить» есть там, где можно отказаться от действия. Крестик закрывает обучение целиком.
   const TOUR_STEP_MS = 10000;
   const tourShield = document.getElementById('tourShield');
-  const tourSpot = document.getElementById('tourSpot');
+  const tourSpots = [document.getElementById('tourSpot'), document.getElementById('tourSpot2')];
   const tourTip = document.getElementById('tourTip');
   const tourText = document.getElementById('tourText');
   const tourCount = document.getElementById('tourCount');
   const tourNextBtn = document.getElementById('tourNext');
+  const tourSkipBtn = document.getElementById('tourSkip');
   const tourCloseBtn = document.getElementById('tourClose');
   const tourTimerBar = document.getElementById('tourTimerBar');
   const filterPanelEl = document.getElementById('filterPanel');
 
-  // modal / panel — в каком состоянии должен быть интерфейс на этом шаге
+  // sel — что подсвечиваем (строка или массив); holeBottom — насколько ниже можно нажимать (выпадающий список группы);
+  // skip — что делает «Пропустить»; panel — панель фильтров открыта на этом шаге
   const TOUR_STEPS = [
-    { sel: '.ostrov', key: 'tourPlus' },
-    { sel: '#dropZone', key: 'tourPhoto', modal: true },
-    { sel: '#linkInput', key: 'tourLink', modal: true },
-    { sel: '#numberInput', key: 'tourPrice', modal: true },
-    { sel: '#groupInput', key: 'tourGroup', modal: true },
-    { sel: '.list .block_r', fallback: '.list', key: 'tourOpen' },
-    { sel: '.ostrov', key: 'tourEdit' },
-    { sel: '.list .sortable-unit', fallback: '.list', key: 'tourDrag' },
-    { sel: '.fo', key: 'tourFooter' },
-    { sel: '#filterPanel', key: 'tourFilters', panel: true },
-    { sel: '#sharebtn', key: 'tourShare' }
+    { key: 'tourPlus', sel: '.ostrov', waitFor: 'create-open' },
+    { key: 'tourPhoto', sel: '#dropZone', next: true },
+    { key: 'tourLink', sel: '#linkInput', next: true },
+    { key: 'tourTitle', sel: '#titleInput', next: true },
+    { key: 'tourPrice', sel: '#numberInput', next: true },
+    { key: 'tourGroup', sel: '#groupInput', holeBottom: 200, next: true },
+    { key: 'tourSubmit', sel: '#submitBtn', waitFor: 'created', skip: 'createSample' },
+    // tourOpen (открытие ссылки записи) в обучении не используется
+    { key: 'tourEdit', sel: '.ostrov', waitFor: 'edit-on' },
+    { key: 'tourEditTap', sel: '.list .block_r', waitFor: 'edit-open' },
+    { key: 'tourEditSave', sel: '#submitBtn', waitFor: 'saved', skip: 'closeEdit' },
+    { key: 'tourEditExit', sel: '.ostrov', waitFor: 'edit-off' },
+    { key: 'tourDrag', sel: '.list', waitFor: 'dragged', next: true },
+    { key: 'tourFooter', sel: '.fo', next: true },
+    { key: 'tourFiltersTap', sel: '#filterBtn', waitFor: 'filters-open' },
+    { key: 'tourFilters', sel: '#filterPanel', panel: true, next: true },
+    { key: 'tourShare', sel: '#sharebtn', waitFor: 'share-on' },
+    { key: 'tourShareDo', sel: ['#sharebtn', '.list'], waitFor: 'share-done', skip: 'cancelShare' },
+    { key: 'tourEnd', sel: null, next: true, last: true }
   ];
 
   let tourActive = false;
   let tourIndex = 0;
   let tourTimer = null;
+  let tourAdvancing = false;
+  let tourTick = null;
 
-  function tourPrepare(step) {
-    if (step.modal && modalOverlay.classList.contains('hidden')) openModalForCreate();
-    if (!step.modal && !modalOverlay.classList.contains('hidden')) closeModal();
-    filterPanelEl.classList.toggle('hidden', !step.panel);
+  function tourEls(step) {
+    return [].concat(step.sel || []).map((q) => document.querySelector(q)).filter(Boolean);
   }
 
-  function tourTarget(step) {
-    return document.querySelector(step.sel) || (step.fallback && document.querySelector(step.fallback)) || null;
+  function tourRect(el, extraBottom = 0) {
+    const r = el.getBoundingClientRect();
+    if (r.width === 0 && r.height === 0) return null;
+    return { left: r.left, top: r.top, right: r.right, bottom: r.bottom + extraBottom };
   }
 
-  function placeTour() {
+  // Подсвеченные места рисуем рамкой и «вырезаем» в перехватчике нажатий, чтобы в них можно было нажимать
+  function placeTour(scroll) {
     if (!tourActive) return;
     const step = TOUR_STEPS[tourIndex];
-    const el = tourTarget(step);
-    if (!el) { tourSpot.classList.add('hidden'); return; }
+    const els = tourEls(step);
+    if (scroll && els[0]) els[0].scrollIntoView({ block: 'nearest', inline: 'nearest' });
 
-    el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-    const r = el.getBoundingClientRect();
     const pad = 6;
-    tourSpot.classList.remove('hidden');
-    tourSpot.style.left = (r.left - pad) + 'px';
-    tourSpot.style.top = (r.top - pad) + 'px';
-    tourSpot.style.width = (r.width + pad * 2) + 'px';
-    tourSpot.style.height = (r.height + pad * 2) + 'px';
+    const holes = [];
+    tourSpots.forEach((spot, i) => {
+      const r = els[i] ? tourRect(els[i]) : null;
+      if (!r) { spot.classList.add('hidden'); return; }
+      spot.classList.remove('hidden');
+      spot.style.left = (r.left - pad) + 'px';
+      spot.style.top = (r.top - pad) + 'px';
+      spot.style.width = (r.right - r.left + pad * 2) + 'px';
+      spot.style.height = (r.bottom - r.top + pad * 2) + 'px';
+      const h = tourRect(els[i], step.holeBottom || 0);
+      holes.push({ l: h.left - pad, t: h.top - pad, r: h.right + pad, b: h.bottom + pad });
+    });
+
+    const path = ['0 0', '100% 0', '100% 100%', '0 100%', '0 0'];
+    holes.forEach((h) => {
+      path.push(`${h.l}px ${h.t}px`, `${h.l}px ${h.b}px`, `${h.r}px ${h.b}px`, `${h.r}px ${h.t}px`, `${h.l}px ${h.t}px`, '0 0');
+    });
+    tourShield.style.clipPath = holes.length ? `polygon(evenodd, ${path.join(', ')})` : 'none';
 
     // Подсказка сверху; если подсвеченное место в верхней части экрана — переносим вниз, чтобы не закрывать его
+    const first = els[0] ? tourRect(els[0]) : null;
     const tipH = tourTip.offsetHeight || 120;
-    const atTop = r.top < tipH + 30;
-    tourTip.classList.toggle('bottom', atTop);
+    tourTip.classList.toggle('bottom', !!first && first.top < tipH + 30);
+  }
+
+  function startTourTimer(i, auto) {
+    clearTimeout(tourTimer);
+    tourTip.classList.remove('no-timer');
+    tourTimerBar.style.animation = 'none';
+    void tourTimerBar.offsetWidth;
+    tourTimerBar.style.animation = `tour-timer ${TOUR_STEP_MS}ms linear forwards`;
+    tourTimer = setTimeout(() => {
+      if (!tourActive || tourIndex !== i) return;
+      if (auto) showTourStep(i + 1);
+      else tourTip.classList.add('faded');
+    }, TOUR_STEP_MS);
   }
 
   function showTourStep(i) {
     clearTimeout(tourTimer);
+    tourAdvancing = false;
     if (i >= TOUR_STEPS.length) { endTour(); return; }
     tourIndex = i;
     const step = TOUR_STEPS[i];
-    tourPrepare(step);
+
+    // уже в нужном состоянии (например, режим редактирования включили раньше) — идём дальше
+    if ((step.waitFor === 'edit-on' && editMode) || (step.waitFor === 'edit-off' && !editMode)) {
+      showTourStep(i + 1);
+      return;
+    }
+
+    closeGroupPicker();
+    filterPanelEl.classList.toggle('hidden', !step.panel);
+
+    // если подсвечивать нечего (например, список скрыт фильтром), шаг становится справочным
+    const missing = !!step.sel && tourEls(step).length === 0;
+    const info = !!step.next || missing;
 
     tourText.textContent = t(step.key);
     tourCount.textContent = `${i + 1}/${TOUR_STEPS.length}`;
-    tourNextBtn.textContent = i === TOUR_STEPS.length - 1 ? t('tourDone') : t('tourNext');
-    tourTip.classList.remove('hidden');
+    tourNextBtn.textContent = step.last ? t('tourDone') : t('tourNext');
+    tourNextBtn.classList.toggle('hidden', !info);
+    tourSkipBtn.textContent = t('tourSkip');
+    tourSkipBtn.classList.toggle('hidden', !step.skip);
+    tourTip.classList.remove('hidden', 'faded');
 
-    // полоска времени до автоматического перехода
-    tourTimerBar.style.animation = 'none';
-    void tourTimerBar.offsetWidth;
-    tourTimerBar.style.animation = `tour-timer ${TOUR_STEP_MS}ms linear forwards`;
+    startTourTimer(i, info);
+    requestAnimationFrame(() => requestAnimationFrame(() => placeTour(true)));
+  }
 
-    requestAnimationFrame(() => requestAnimationFrame(placeTour));
-    tourTimer = setTimeout(() => showTourStep(i + 1), TOUR_STEP_MS);
+  // Приложение сообщает обучению о действиях человека
+  function tourNotify(name) {
+    if (!tourActive || tourAdvancing) return;
+    const step = TOUR_STEPS[tourIndex];
+    if (step.waitFor !== name) return;
+    tourAdvancing = true;
+    clearTimeout(tourTimer);
+    const idx = tourIndex;
+    setTimeout(() => { if (tourActive && tourIndex === idx) showTourStep(idx + 1); }, 350);
   }
 
   function startTour() {
@@ -1332,23 +1422,63 @@ document.addEventListener('DOMContentLoaded', () => {
     if (shareMode) exitShareMode();
     tourActive = true;
     tourShield.classList.remove('hidden');
+    tourTick = setInterval(() => placeTour(false), 300); // следим за изменением размеров (окно, список, выпадающий список)
     showTourStep(0);
   }
 
   function endTour() {
     clearTimeout(tourTimer);
+    clearInterval(tourTick);
     tourActive = false;
     tourShield.classList.add('hidden');
-    tourSpot.classList.add('hidden');
+    tourShield.style.clipPath = 'none';
+    tourSpots.forEach((sp) => sp.classList.add('hidden'));
     tourTip.classList.add('hidden');
     filterPanelEl.classList.add('hidden');
+    closeGroupPicker();
     if (!modalOverlay.classList.contains('hidden')) closeModal();
+    if (editMode) { editMode = false; document.body.classList.remove('edit-mode'); }
+    if (shareMode) exitShareMode();
   }
 
   tourNextBtn.addEventListener('click', () => showTourStep(tourIndex + 1));
   tourCloseBtn.addEventListener('click', endTour);
-  window.addEventListener('resize', placeTour);
-  modalOverlay.addEventListener('scroll', placeTour, true);
+  tourSkipBtn.addEventListener('click', async () => {
+    const step = TOUR_STEPS[tourIndex];
+    const idx = tourIndex;
+    if (step.skip === 'createSample') {
+      closeModal();
+      if (items.length === 0) await createSampleRecord(); // чтобы дальше было что редактировать и перетаскивать
+    } else if (step.skip === 'closeEdit') {
+      closeModal();
+    } else if (step.skip === 'cancelShare') {
+      exitShareMode();
+    }
+    if (tourActive && tourIndex === idx) showTourStep(idx + 1);
+  });
+
+  // тап по затемнению возвращает спрятанную подсказку
+  tourShield.addEventListener('click', () => {
+    if (!tourTip.classList.contains('faded')) return;
+    tourTip.classList.remove('faded');
+    startTourTimer(tourIndex, false);
+  });
+
+  // пока человек сам пользуется подсвеченным местом справочного шага, автопереход не срабатывает
+  function pauseTourTimer(e) {
+    if (!tourActive) return;
+    const step = TOUR_STEPS[tourIndex];
+    if (!step.next) return;
+    if (tourEls(step).some((el) => el.contains(e.target))) {
+      clearTimeout(tourTimer);
+      tourTip.classList.add('no-timer');
+    }
+  }
+  document.addEventListener('pointerdown', pauseTourTimer, true);
+  document.addEventListener('keydown', pauseTourTimer, true);
+
+  window.addEventListener('resize', () => placeTour(false));
+  modalOverlay.addEventListener('scroll', () => placeTour(false), true);
 
   // ===== Старт =====
   async function startList() {

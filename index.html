@@ -179,12 +179,16 @@
 <!-- Обучение: затемнение с подсветкой, подсказка сверху -->
 <div id="tourShield" class="tour-shield hidden"></div>
 <div id="tourSpot" class="tour-spot hidden"></div>
+<div id="tourSpot2" class="tour-spot hidden"></div>
 <div id="tourTip" class="tour-tip hidden">
     <button type="button" id="tourClose" class="tour-close">&times;</button>
     <p id="tourText" class="tour-text"></p>
     <div class="tour-footer">
         <span id="tourCount" class="tour-count"></span>
-        <button type="button" id="tourNext" class="tour-next"></button>
+        <div class="tour-actions">
+            <button type="button" id="tourSkip" class="tour-skip hidden"></button>
+            <button type="button" id="tourNext" class="tour-next"></button>
+        </div>
     </div>
     <div class="tour-timer"><i id="tourTimerBar"></i></div>
 </div>

@@ -73,17 +73,29 @@ window.I18N = {
     tourPhoto: 'Add a photo here. You can crop it before saving.',
     tourLink: 'Paste a link to the item. If the shop allows it, the price is filled in automatically.',
     tourPrice: 'Price: filled in from the link when possible (please check it), or type your own. Auto prices are refreshed when you open the app.',
-    tourGroup: 'Group: tap to type a new name, hold to pick an existing group.',
-    tourOpen: 'Tap a record to open its link in the browser.',
+    tourGroup: 'Group: tap to type a new name, hold to pick an existing group, or leave this field empty if you want the record to stand on its own.',
+    //!! tourOpen: 'Tap a record to open its link in the browser.',
     tourEdit: 'Hold “+” to switch edit mode on (it turns orange). Then tap a record to edit it. Hold “+” again to leave edit mode.',
     tourDrag: 'Hold a record or a whole group and drag it to a new place. This works with the “Base” sorting.',
     tourFooter: 'Left: how many records are shown out of all, and the total price of what you see.',
     tourFilters: 'Filters: show all / groups / single records, limit by price, and sort the list.',
-    tourShare: 'Share: tap it, tap blocks you want to leave out, then tap Share again to copy a link to your list.'
+    tourShare: 'Share: tap it, tap blocks you want to leave out, then tap Share again to copy a link to your list.',
+
+    // интерактивные шаги (нужно что-то нажать)
+    tourSkip: 'Skip',
+    tourTitle: 'Description: write briefly what you want. This field is required.',
+    tourSubmit: "Tap “Add” to save your record. Don't want to create one now? Tap “Skip” and we'll add an example.",
+    tourEditTap: 'Now tap a record — the edit window opens.',
+    tourEditSave: 'Change anything and tap “Save”, or tap “Skip”.',
+    tourEditExit: 'To leave edit mode, hold “+” again.',
+    tourFiltersTap: 'Tap “Filters” to open the panel.',
+    tourShareDo: 'Now tap the blocks you want to leave out, then tap “Share” again to copy the link. Or tap “Skip”.',
+    tourEnd: "That's all! Enjoy your wishlist.",
+    sampleTitle: 'Your wish'
   },
 
   ua: {
-    share: 'Share',
+    share: 'Поділитись',
     sharedList: 'Чужий список',
     filters: 'Фільтри ▾',
     show: 'Показувати',
@@ -99,7 +111,7 @@ window.I18N = {
     sortZA: 'Я-А',
     sortLow: 'Спочатку дешевші ↓',
     sortHigh: 'Спочатку дорожчі ↑',
-    shareHint: 'Натисніть на блок або групу, щоб не ділитися ними. Натисніть повторно «Share», щоб скопіювати посилання.',
+    shareHint: 'Натисніть на блок або групу, щоб не ділитися ними. Натисніть повторно «Поділитись», щоб скопіювати посилання.',
 
     createTitle: 'Створення запису',
     editTitle: 'Редагування запису',
@@ -146,12 +158,23 @@ window.I18N = {
     tourPhoto: 'Тут додається фото. Перед збереженням його можна обрізати.',
     tourLink: 'Вставте посилання на товар. Якщо магазин дозволяє, ціна підтягнеться автоматично.',
     tourPrice: 'Ціна: підтягується за посиланням, якщо вдалося (перевірте її), або впишіть свою. Автоматичні ціни оновлюються, коли ви відкриваєте застосунок.',
-    tourGroup: 'Група: натисніть, щоб ввести нову назву, утримуйте, щоб обрати наявну групу.',
+    tourGroup: 'Група: натисніть, щоб ввести нову назву, утримуйте, щоб обрати наявну групу, або не чіпайте це поле, якщо бажаєте створити запис окремим типом.',
     tourOpen: 'Натисніть на запис, щоб відкрити його посилання в браузері.',
     tourEdit: 'Утримуйте «+», щоб увімкнути режим редагування (кнопка стане помаранчевою). Тоді натисніть на запис, щоб змінити його. Утримуйте «+» ще раз, щоб вийти.',
     tourDrag: 'Утримуйте запис або цілу групу й перетягніть на нове місце. Працює з базовим сортуванням.',
     tourFooter: 'Ліворуч: скільки записів показано з усіх і загальна сума того, що ви бачите.',
     tourFilters: 'Фільтри: усе / групи / окремі записи, обмеження за ціною та сортування списку.',
-    tourShare: 'Share: натисніть, оберіть блоки, якими не хочете ділитися, і натисніть Share ще раз, щоб скопіювати посилання на свій список.'
+    tourShare: 'Поділитись: натисніть, оберіть блоки, якими не хочете ділитися, і натисніть «Поділитись» ще раз, щоб скопіювати посилання на свій список.',
+
+    tourSkip: 'Пропустити',
+    tourTitle: 'Опис: коротко напишіть, чого вам хочеться. Це поле обов’язкове.',
+    tourSubmit: 'Натисніть «Додати», щоб зберегти запис. Не хочете створювати свій зараз? Натисніть «Пропустити», і ми додамо приклад.',
+    tourEditTap: 'Тепер натисніть на запис — відкриється вікно редагування.',
+    tourEditSave: 'Змініть що завгодно й натисніть «Зберегти», або натисніть «Пропустити».',
+    tourEditExit: 'Щоб вийти з режиму редагування, утримуйте «+» ще раз.',
+    tourFiltersTap: 'Натисніть «Фільтри», щоб відкрити панель.',
+    tourShareDo: 'Тепер натисніть на блоки, якими не хочете ділитися, і ще раз «Поділитись» — посилання буде скопійовано. Або натисніть «Пропустити».',
+    tourEnd: 'Це все! Приємного користування.',
+    sampleTitle: 'Ваше бажання'
   }
 };

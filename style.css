@@ -904,6 +904,7 @@ body.viewer-mode{
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
     color: white;
     overflow: hidden;
+    transition: opacity 0.3s;
 
     &.bottom{
         top: auto;
@@ -912,6 +913,15 @@ body.viewer-mode{
 
     &.hidden{
         display: none;
+    }
+
+    &.faded{
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    &.no-timer .tour-timer{
+        visibility: hidden;
     }
 
     .tour-close{
@@ -947,7 +957,30 @@ body.viewer-mode{
             color: rgb(160, 160, 160);
         }
 
+        .tour-actions{
+            display: flex;
+            gap: 8px;
+        }
+
+        .tour-skip{
+            background-color: rgb(15, 15, 15);
+            color: white;
+            border: 1px solid rgb(58, 58, 58);
+            border-radius: 8px;
+            padding: 6px 14px;
+            font-size: 14px;
+            cursor: pointer;
+
+            &.hidden{
+                display: none;
+            }
+        }
+
         .tour-next{
+            &.hidden{
+                display: none;
+            }
+
             background-color: rgb(79, 70, 229);
             color: white;
             border: none;
