@@ -7,7 +7,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Ссылка на мини-апп из BotFather (/newapp): https://t.me/wishlist9_bot/КОРОТКОЕ_ИМЯ
   // Замените APP_NAME на короткое имя вашего мини-аппа.
-  const SHARE_APP_LINK = 'https://t.me/wishlist9_bot';
+  const SHARE_APP_LINK = 'https://t.me/wishlist9_bot/APP_NAME';
 
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
@@ -91,12 +91,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // ===== Всплывающая подсказка =====
   let toastTimer = null;
-  function showToast(text) {
+  function showToast(text, ms = 1800) {
     if (!toastEl) return;
     toastEl.textContent = text;
     toastEl.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1800);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), ms);
   }
 
   // ===== Модалка: сброс UI фото =====
@@ -117,7 +117,7 @@ document.addEventListener('DOMContentLoaded', () => {
     addForm.reset();
     charCounter.textContent = '0 / 50';
     groupInput.value = '';
-    priceTouched = false; priceReq++; setPriceStatus('');
+    resetPriceState(null);
     closeGroupPicker();
     resetPhotoUI();
     modalTitle.textContent = 'Create a record';
@@ -134,7 +134,7 @@ document.addEventListener('DOMContentLoaded', () => {
     linkInput.value = item.link || '';
     groupInput.value = item.group_name || '';
     charCounter.textContent = `${titleInput.value.length} / 50`;
-    priceTouched = false; priceReq++; setPriceStatus('');
+    resetPriceState(item);
     closeGroupPicker();
     resetPhotoUI();
     if (item.photo_url && existingPhotoPreview) {
@@ -190,10 +190,21 @@ document.addEventListener('DOMContentLoaded', () => {
   // ===== Автоподстановка цены по ссылке =====
   // Пробуем достать цену со страницы магазина. Не вышло — просто просим ввести вручную.
   let priceTouched = false;   // пользователь сам вводил цену — не перезаписываем
-  let priceReq = 0;           // номер последнего запроса, чтобы старый ответ не затёр новый
+  let priceReq = 0;           // номер последнего запроса, чтобы старый ответ не затёрт новый
+  let autoPrice = null;       // цена, которую подтянули по ссылке (null — цена вписана вручную)
+  let autoLink = '';          // ссылка, с которой эта цена подтянута
 
   function setPriceStatus(text) {
     if (priceStatus) priceStatus.textContent = text || '';
+  }
+
+  function resetPriceState(item) {
+    priceTouched = false;
+    priceReq++;
+    setPriceStatus('');
+    // При редактировании «автоцена» сохраняется, пока не изменили ни цену, ни ссылку
+    autoPrice = item && item.price_auto ? Number(item.price) : null;
+    autoLink = item && item.price_auto ? (item.link || '') : '';
   }
 
   numberInput.addEventListener('input', () => { priceTouched = true; setPriceStatus(''); });
@@ -203,7 +214,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const myReq = ++priceReq;
     setPriceStatus('');
     if (!/^https?:\/\//i.test(link)) return;
-    if (priceTouched || Number(numberInput.value) > 0) return; // цена уже есть
+    if (priceTouched) return;
+    // Цена уже есть и вписана вручную — не трогаем. Цену, подтянутую с прежней ссылки, можно обновить.
+    if (Number(numberInput.value) > 0 && autoPrice === null) return;
+    if (autoPrice !== null && link === autoLink) return; // та же ссылка — цена уже оттуда
 
     setPriceStatus('Looking for the price…');
     let data = null;
@@ -212,12 +226,16 @@ document.addEventListener('DOMContentLoaded', () => {
       data = await res.json();
     } catch (e) { /* сеть или функция недоступны — как будто цену не нашли */ }
     if (myReq !== priceReq) return;                            // ссылка уже сменилась
-    if (priceTouched || Number(numberInput.value) > 0) { setPriceStatus(''); return; } // успел ввести сам
+    if (priceTouched) { setPriceStatus(''); return; }          // успел ввести сам
 
     if (data && data.price) {
       numberInput.value = data.price;
+      autoPrice = data.price;
+      autoLink = link;
       setPriceStatus('Price filled in from the link — check it');
     } else {
+      // цена от предыдущей ссылки к новой уже не относится
+      if (autoPrice !== null) { numberInput.value = ''; autoPrice = null; autoLink = ''; }
       setPriceStatus("Couldn't get the price from this link — please enter it manually");
     }
   }
@@ -401,7 +419,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // ===== Загрузка списка из Supabase =====
-  async function loadItems() {
+  async function loadItems(opts = {}) {
     const { data, error } = await sb
       .from(TABLE)
       .select('*')
@@ -414,11 +432,65 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     items = data || [];
     renderList();
+    if (opts.checkPrices) checkPrices();
+  }
+
+  // ===== Обновление цен при открытии мини-аппа =====
+  // Проверяются только записи, у которых цену удалось подтянуть по ссылке (price_auto),
+  // и не чаще, чем раз в PRICE_RECHECK_MS. За один заход — не больше PRICE_CHECK_MAX штук.
+  const PRICE_RECHECK_MS = 6 * 60 * 60 * 1000;
+  const PRICE_CHECK_MAX = 10;
+  const PRICE_CHECK_PARALLEL = 3;
+
+  async function checkPrices() {
+    if (viewerMode) return;
+    const now = Date.now();
+    const due = items
+      .filter((it) => it.price_auto && /^https?:\/\//i.test(it.link || '')
+        && (!it.price_checked_at || now - Date.parse(it.price_checked_at) > PRICE_RECHECK_MS))
+      .sort((a, b) => (Date.parse(a.price_checked_at) || 0) - (Date.parse(b.price_checked_at) || 0))
+      .slice(0, PRICE_CHECK_MAX);
+    if (due.length === 0) return;
+
+    const changes = [];
+    let next = 0;
+    async function worker() {
+      while (next < due.length) {
+        const it = due[next++];
+        const link = it.link;
+        let data = null;
+        try {
+          const res = await fetch('/api/price?url=' + encodeURIComponent(link));
+          data = await res.json();
+        } catch (e) { /* не вышло — попробуем при следующем входе */ }
+        if (!data || !data.price) continue;
+        // запись могли успеть изменить или перезагрузить, пока шёл запрос
+        if (!items.includes(it) || it.link !== link || editingId === it.id) continue;
+
+        const old = Number(it.price) || 0;
+        const patch = { price_checked_at: new Date().toISOString() };
+        if (data.price !== old) patch.price = data.price;
+        const { error } = await sb.from(TABLE).update(patch).eq('id', it.id).eq('user_id', userId);
+        if (error) { console.error(error); continue; }
+        Object.assign(it, patch);
+        if (patch.price !== undefined) changes.push({ title: it.title, from: old, to: data.price });
+      }
+    }
+    await Promise.all(Array.from({ length: Math.min(PRICE_CHECK_PARALLEL, due.length) }, worker));
+
+    if (changes.length === 0) return;
+    if (modalOverlay.classList.contains('hidden')) renderList();
+    showToast(
+      changes.length === 1
+        ? `Price updated: ${changes[0].title} ${changes[0].from} → ${changes[0].to}`
+        : `${changes.length} prices updated`,
+      4500
+    );
   }
 
   // ===== Фильтр по цене =====
-  priceMinInput.addEventListener('input', renderList);
-  priceMaxInput.addEventListener('input', renderList);
+  priceMinInput.addEventListener('input', () => renderList(true));
+  priceMaxInput.addEventListener('input', () => renderList(true));
 
   function getPriceRange() {
     const min = priceMinInput.value === '' ? null : Number(priceMinInput.value);
@@ -432,8 +504,8 @@ document.addEventListener('DOMContentLoaded', () => {
     return true;
   }
 
-  sortSelect.addEventListener('change', renderList);
-  viewModeSelect.addEventListener('change', renderList);
+  sortSelect.addEventListener('change', () => renderList(true));
+  viewModeSelect.addEventListener('change', () => renderList(true));
 
   // ===== Группы и порядок =====
   // «Блок верхнего уровня» (unit) — это либо группа целиком, либо одиночная запись.
@@ -532,7 +604,7 @@ document.addEventListener('DOMContentLoaded', () => {
     card.dataset.id = item.id;
 
     card.innerHTML = `
-      <img class="photo" src="${item.photo_url || './media/notimg.svg'}" draggable="false" />
+      <img class="photo" src="${item.photo_url || './media/notimg.svg'}" draggable="false" loading="lazy" decoding="async" />
       <div class="stovb">
         <p>${escapeHtml(item.title || '')}</p>
         <p>${item.price ?? 0}<span class="currency-symbol">¤</span></p>
@@ -588,7 +660,15 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // ===== Основной рендер списка =====
-  function renderList() {
+  // Блоки верхнего уровня (группа или одиночная запись) рисуются порциями:
+  // первая порция сразу, остальные — по мере прокрутки. Суммы и счётчик считаются по всему списку.
+  const RENDER_BATCH = 20;
+  let renderedCount = RENDER_BATCH;
+  let visibleUnits = [];     // все видимые блоки в текущем порядке (не только нарисованные)
+  let dragging = false;
+
+  function renderList(resetPaging = false) {
+    if (resetPaging === true) renderedCount = RENDER_BATCH;
     const mode = sortSelect.value;       // a1 (Base, ручной порядок) / high / medium / low / low2
     const view = viewModeSelect.value;   // all / groupsOnly / individualOnly
     const range = getPriceRange();
@@ -627,34 +707,60 @@ document.addEventListener('DOMContentLoaded', () => {
       visible = [...groupsPart, ...itemsPart];
     }
 
-    // 3. Рисуем
+    // 3. Считаем по всему списку, рисуем только первую порцию
     let shownSum = 0;
     let shownCount = 0;
-    visible.forEach((u) => {
-      let el;
+    visibleUnits = visible.map((u) => {
       if (u.type === 'group') {
-        el = createGroupBlock(u.name, sortItemsByMode(u.shown, mode), u.total);
         shownSum += u.total;
         shownCount += u.shown.length;
-      } else {
-        el = createCardElement(u.item);
-        shownSum += priceOf(u.item);
-        shownCount += 1;
+        return { ...u, ordered: sortItemsByMode(u.shown, mode) };
       }
-      el.dataset.unit = u.key;
-      el.classList.add('sortable-unit');
-      listEl.appendChild(el);
+      shownSum += priceOf(u.item);
+      shownCount += 1;
+      return { ...u, ordered: [u.item] };
     });
+    renderedCount = Math.max(renderedCount, RENDER_BATCH);
+    visibleUnits.slice(0, renderedCount).forEach(appendUnit);
+    renderedCount = Math.min(renderedCount, visibleUnits.length);
 
     listEl.scrollTop = scrollTop;
     sumValueEl.textContent = shownSum.toLocaleString('ru-RU');
     if (itemCountEl) itemCountEl.textContent = `${shownCount}/${items.length}`;
 
     applyShareMarks();
+    fillIfShort();
 
     // Перетаскивание имеет смысл только в ручном порядке (и не при шаринге / просмотре чужого списка)
     if (sortable) sortable.option('disabled', !manual || shareMode || viewerMode);
   }
+
+  function appendUnit(u) {
+    const el = u.type === 'group'
+      ? createGroupBlock(u.name, u.ordered, u.total)
+      : createCardElement(u.item);
+    el.dataset.unit = u.key;
+    el.classList.add('sortable-unit');
+    listEl.appendChild(el);
+  }
+
+  function renderMore() {
+    if (dragging || renderedCount >= visibleUnits.length) return false;
+    const upTo = Math.min(renderedCount + RENDER_BATCH, visibleUnits.length);
+    visibleUnits.slice(renderedCount, upTo).forEach(appendUnit);
+    renderedCount = upTo;
+    applyShareMarks();
+    return true;
+  }
+
+  // Если блоков не хватает, чтобы заполнить экран (прокрутки нет) — дорисовываем ещё
+  function fillIfShort() {
+    while (listEl.scrollHeight <= listEl.clientHeight + 200 && renderMore()) { /* ещё порция */ }
+  }
+
+  listEl.addEventListener('scroll', () => {
+    if (listEl.scrollTop + listEl.clientHeight >= listEl.scrollHeight - 400) renderMore();
+  });
 
   // ===== Поделиться списком (снимок) =====
   // Помечаем исключённые записи и группы, у которых исключены все видимые записи
@@ -700,17 +806,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Что видно на экране (с учётом фильтров и порядка), минус исключённое
   function buildSnapshot() {
-    const byId = new Map(items.map((it) => [String(it.id), it]));
     const out = [];
-    [...listEl.children].forEach((unitEl, unitIndex) => {
-      const cards = unitEl.classList.contains('group-block')
-        ? [...unitEl.querySelectorAll('.block_r')]
-        : [unitEl];
-      cards.forEach((card) => {
-        const id = card.dataset.id;
-        if (excluded.has(id)) return;
-        const it = byId.get(id);
-        if (!it) return;
+    visibleUnits.forEach((u, unitIndex) => {
+      u.ordered.forEach((it) => {
+        if (excluded.has(String(it.id))) return;
         out.push({
           title: it.title || '',
           price: Number(it.price) || 0,
@@ -867,14 +966,21 @@ document.addEventListener('DOMContentLoaded', () => {
       touchStartThreshold: 8,
       ghostClass: 'drag-ghost',
       chosenClass: 'drag-chosen',
+      onStart: () => { dragging = true; },
       onEnd: onSortEnd
     });
   }
 
   async function onSortEnd(evt) {
+    dragging = false;
     lastDragEnd = Date.now();
     if (evt.oldIndex === evt.newIndex) return;
-    const visibleKeys = [...listEl.children].map((el) => el.dataset.unit).filter(Boolean);
+    // На экране — переставленная первая порция; ещё не нарисованные блоки идут за ней как были
+    const domKeys = [...listEl.children].map((el) => el.dataset.unit).filter(Boolean);
+    const inDom = new Set(domKeys);
+    const visibleKeys = [...domKeys, ...visibleUnits.map((u) => u.key).filter((k) => !inDom.has(k))];
+    const byKey = new Map(visibleUnits.map((u) => [u.key, u]));
+    visibleUnits = visibleKeys.map((k) => byKey.get(k)).filter(Boolean);
     await saveOrder(visibleKeys);
   }
 
@@ -913,6 +1019,12 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  // Цена считается «автоматической», если она подтянута со ссылки и после этого не менялась
+  function autoFields(price, link) {
+    const isAuto = autoPrice !== null && price === autoPrice && link === autoLink;
+    return { price_auto: isAuto, price_checked_at: isAuto ? new Date().toISOString() : null };
+  }
+
   // ===== Создание / редактирование записи =====
   addForm.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -936,7 +1048,7 @@ document.addEventListener('DOMContentLoaded', () => {
           const blob = await getCroppedBlob();
           if (blob) photoUrl = await uploadPhoto(blob, editingId);
         }
-        const payload = { title, price, link, photo_url: photoUrl, group_name: groupName };
+        const payload = { title, price, link, photo_url: photoUrl, group_name: groupName, ...autoFields(price, link) };
 
         // Если запись переехала в уже существующую группу — встаёт на место этой группы
         const oldGroup = (editingItem?.group_name || '').trim() || null;
@@ -961,7 +1073,8 @@ document.addEventListener('DOMContentLoaded', () => {
             link,
             photo_url: null,
             group_name: groupName,
-            sort_order: sortOrderForNew(groupName)
+            sort_order: sortOrderForNew(groupName),
+            ...autoFields(price, link)
           }])
           .select();
         if (error) throw error;
@@ -1024,6 +1137,6 @@ document.addEventListener('DOMContentLoaded', () => {
       if (ok) return;
       showToast('Shared list not found');
     }
-    loadItems();
+    loadItems({ checkPrices: true });
   })();
 });

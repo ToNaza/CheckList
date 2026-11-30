@@ -299,8 +299,8 @@ footer{
     }
 
     .modal-box{
-        background-color: rgb(31, 41, 55);
-        border: 1px solid rgb(55, 65, 81);
+        background-color: rgb(24, 24, 24);
+        border: 1px solid rgb(58, 58, 58);
         border-radius: 16px;
         width: 100%;
         max-width: 28rem;
@@ -315,7 +315,7 @@ footer{
             justify-content: space-between;
             align-items: center;
             margin-bottom: 20px;
-            border-bottom: 1px solid rgb(55, 65, 81);
+            border-bottom: 1px solid rgb(58, 58, 58);
             padding-bottom: 12px;
 
             h3{
@@ -327,7 +327,7 @@ footer{
             .modal-close{
                 background: none;
                 border: none;
-                color: rgb(156, 163, 175);
+                color: rgb(160, 160, 160);
                 font-size: 24px;
                 font-weight: bold;
                 line-height: 1;
@@ -359,14 +359,14 @@ footer{
             label{
                 font-size: 14px;
                 font-weight: 500;
-                color: rgb(209, 213, 219);
+                color: rgb(210, 210, 210);
                 display: block;
                 margin-bottom: 4px;
             }
 
             #charCounter{
                 font-size: 12px;
-                color: rgb(156, 163, 175);
+                color: rgb(160, 160, 160);
             }
 
             #charCounter.limit-reached{
@@ -377,8 +377,8 @@ footer{
             input[type="number"],
             input[type="url"]{
                 width: 100%;
-                background-color: rgb(17, 24, 39);
-                border: 1px solid rgb(55, 65, 81);
+                background-color: rgb(15, 15, 15);
+                border: 1px solid rgb(58, 58, 58);
                 border-radius: 8px;
                 padding: 8px 12px;
                 color: white;
@@ -392,7 +392,7 @@ footer{
             }
 
             .drop-zone{
-                border: 2px dashed rgb(75, 85, 99);
+                border: 2px dashed rgb(85, 85, 85);
                 border-radius: 12px;
                 padding: 16px;
                 text-align: center;
@@ -419,7 +419,7 @@ footer{
 
                     span{
                         font-size: 14px;
-                        color: rgb(156, 163, 175);
+                        color: rgb(160, 160, 160);
                     }
                 }
 
@@ -463,8 +463,8 @@ footer{
                 margin-top: 6px;
                 max-height: 160px;
                 overflow-y: auto;
-                background-color: rgb(17, 24, 39);
-                border: 1px solid rgb(55, 65, 81);
+                background-color: rgb(15, 15, 15);
+                border: 1px solid rgb(58, 58, 58);
                 border-radius: 8px;
 
                 &.hidden{
@@ -501,14 +501,14 @@ footer{
 
                     .group-option-count{
                         flex-shrink: 0;
-                        color: rgb(156, 163, 175);
+                        color: rgb(160, 160, 160);
                         font-size: 12px;
                     }
                 }
 
                 .group-empty{
                     padding: 8px 12px;
-                    color: rgb(156, 163, 175);
+                    color: rgb(160, 160, 160);
                     font-size: 13px;
                 }
             }
