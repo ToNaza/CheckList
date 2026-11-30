@@ -1,4 +1,5 @@
 import os
+import re
 import json
 import requests
 from http.server import BaseHTTPRequestHandler
@@ -9,6 +10,29 @@ API_URL = f'https://api.telegram.org/bot{BOT_TOKEN}'
 # Для команды /reset_setting (те же переменные, что уже заданы в Vercel для загрузки фото)
 SUPABASE_URL = (os.environ.get('SUPABASE_URL') or '').rstrip('/')
 SUPABASE_KEY = os.environ.get('SUPABASE_SERVICE_ROLE_KEY')
+
+# ============================================================
+# ПОДДЕРЖКА: /message -> сообщение пользователя уходит в чат поддержки,
+# ответ (reply) на него в этом чате приходит пользователю в личку.
+# Состояние («пишет в поддержку», «заблокирован») хранится в таблице support_users.
+# ============================================================
+SUPPORT_CHAT_ID = int(os.environ.get('SUPPORT_CHAT_ID') or -5387209774)
+SUPPORT_TABLE = 'support_users'
+SUPPORT_MAX_LEN = 3000
+
+SUPPORT_PROMPT_TEXT = (
+    'Напишіть своє звернення до техпідтримки, і ми найближчим часом відповімо на нього.\n\n'
+    'Write your message to tech support and we will reply as soon as possible.'
+)
+SUPPORT_STOP_LABEL = 'Зупинити зв’язок / Stop'
+SUPPORT_SENT_TEXT = 'Надіслано ✅ Ми відповімо вам тут. / Sent ✅ We will reply here.'
+SUPPORT_STOPPED_TEXT = 'Зв’язок зупинено. Щоб написати знову, надішліть /message\nContact stopped. To write again, send /message'
+SUPPORT_BLOCKED_TEXT = 'Ви заблоковані й не можете писати в підтримку.\nYou are blocked and cannot write to support.'
+SUPPORT_ONLY_TEXT = 'Підтримка приймає лише текстові повідомлення.\nSupport accepts text messages only.'
+SUPPORT_ERROR_TEXT = 'Тимчасова помилка. Спробуйте ще раз пізніше.\nTemporary error. Please try again later.'
+SUPPORT_REPLY_HEADER = '💬 Підтримка / Support:\n\n'
+BLOCK_LABEL = '🚫 Заблокувати'
+UNBLOCK_LABEL = '✅ Розблокувати'
 
 RESET_OK_TEXT = (
     'Settings reset ✅\n'
@@ -123,6 +147,10 @@ def is_help_command(text):
     return command_of(text) == '/help'
 
 
+def is_message_command(text):
+    return command_of(text) == '/message'
+
+
 def is_reset_command(text):
     return command_of(text) in ('/reset_setting', '/reset_settings')
 
@@ -142,26 +170,208 @@ def reset_user_settings(user_id):
     return bool(resp.ok)
 
 
-def send_text(chat_id, text):
-    requests.post(f'{API_URL}/sendMessage', json={'chat_id': chat_id, 'text': text})
+def send_text(chat_id, text, reply_markup=None):
+    payload = {'chat_id': chat_id, 'text': text}
+    if reply_markup:
+        payload['reply_markup'] = reply_markup
+    return requests.post(f'{API_URL}/sendMessage', json=payload)
+
+
+# ----- хранилище состояния поддержки (Supabase, service_role) -----
+def _sb_headers(extra=None):
+    h = {'apikey': SUPABASE_KEY, 'Authorization': f'Bearer {SUPABASE_KEY}'}
+    h.update(extra or {})
+    return h
+
+
+def support_get(user_id):
+    """Строка support_users или {} (нет записи). Бросает исключение, если база недоступна."""
+    if not SUPABASE_URL or not SUPABASE_KEY:
+        raise RuntimeError('SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY are not set')
+    resp = requests.get(
+        f'{SUPABASE_URL}/rest/v1/{SUPPORT_TABLE}',
+        params={'user_id': f'eq.{user_id}', 'select': '*'},
+        headers=_sb_headers(),
+    )
+    if not resp.ok:
+        raise RuntimeError(f'support_get failed: {resp.text}')
+    rows = resp.json()
+    return rows[0] if rows else {}
+
+
+def support_set(user_id, **fields):
+    """Создаёт или обновляет только переданные поля строки пользователя."""
+    if not SUPABASE_URL or not SUPABASE_KEY:
+        raise RuntimeError('SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY are not set')
+    row = {'user_id': str(user_id), **fields}
+    resp = requests.post(
+        f'{SUPABASE_URL}/rest/v1/{SUPPORT_TABLE}',
+        params={'on_conflict': 'user_id'},
+        headers=_sb_headers({'Prefer': 'resolution=merge-duplicates', 'Content-Type': 'application/json'}),
+        json=row,
+    )
+    if not resp.ok:
+        raise RuntimeError(f'support_set failed: {resp.text}')
+
+
+# ----- подсказки для чата поддержки -----
+def who_is(user):
+    """'@nick (Имя Фамилия)' / 'Имя Фамилия' / 'без имени'"""
+    name = ' '.join(x for x in [user.get('first_name'), user.get('last_name')] if x).strip()
+    nick = f"@{user['username']}" if user.get('username') else ''
+    if nick and name:
+        return f'{nick} ({name})'
+    return nick or name or 'без імені'
+
+
+def block_keyboard(user_id, blocked=False):
+    label, action = (UNBLOCK_LABEL, 'unblock') if blocked else (BLOCK_LABEL, 'block')
+    return {'inline_keyboard': [[{'text': label, 'callback_data': f'support:{action}:{user_id}'}]]}
+
+
+def support_stop_keyboard():
+    return {'inline_keyboard': [[{'text': SUPPORT_STOP_LABEL, 'callback_data': 'support:stop'}]]}
+
+
+def start_support(message):
+    chat_id = message['chat']['id']
+    user = message.get('from') or {}
+    user_id = user.get('id') or chat_id
+    try:
+        row = support_get(user_id)
+        if row.get('blocked'):
+            send_text(chat_id, SUPPORT_BLOCKED_TEXT)
+            return
+        support_set(user_id, active=True, username=who_is(user))
+    except Exception as e:
+        print('start_support failed:', e)
+        send_text(chat_id, SUPPORT_ERROR_TEXT)
+        return
+    send_text(chat_id, SUPPORT_PROMPT_TEXT, reply_markup=support_stop_keyboard())
+
+
+def forward_to_support(message):
+    """Сообщение пользователя -> чат поддержки (если пользователь в режиме обращения и не заблокирован)."""
+    chat_id = message['chat']['id']
+    user = message.get('from') or {}
+    user_id = user.get('id') or chat_id
+    try:
+        row = support_get(user_id)
+    except Exception as e:
+        print('forward_to_support: state lookup failed:', e)
+        return
+    if row.get('blocked') or not row.get('active'):
+        return  # обычная болтовня с ботом или заблокированный — игнорируем
+
+    text = message.get('text')
+    if not text:
+        send_text(chat_id, SUPPORT_ONLY_TEXT)
+        return
+    body = text if len(text) <= SUPPORT_MAX_LEN else text[:SUPPORT_MAX_LEN] + '…'
+    resp = send_text(
+        SUPPORT_CHAT_ID,
+        f'📩 {who_is(user)} · ID: {user_id}\n\n{body}',
+        reply_markup=block_keyboard(user_id),
+    )
+    if resp.ok:
+        send_text(chat_id, SUPPORT_SENT_TEXT)
+    else:
+        print('forward_to_support: send failed:', resp.text)
+        send_text(chat_id, SUPPORT_ERROR_TEXT)
+
+
+def handle_support_reply(message):
+    """Ответ (reply) на сообщение бота в чате поддержки -> личное сообщение пользователю."""
+    replied = message.get('reply_to_message') or {}
+    if not (replied.get('from') or {}).get('is_bot'):
+        return
+    m = re.search(r'ID:\s*(\d+)', replied.get('text') or '')
+    text = message.get('text')
+    if not m or not text:
+        return
+    user_id = int(m.group(1))
+    resp = send_text(user_id, SUPPORT_REPLY_HEADER + text)
+    if resp.ok:
+        # галочка-реакция на ответ: доставлено (если реакции недоступны — не страшно)
+        requests.post(f'{API_URL}/setMessageReaction', json={
+            'chat_id': message['chat']['id'],
+            'message_id': message['message_id'],
+            'reaction': [{'type': 'emoji', 'emoji': '👍'}],
+        })
+    else:
+        send_text(message['chat']['id'], f'⚠️ Не вдалося доставити відповідь користувачу {user_id}: {resp.text[:200]}')
+
+
+def handle_support_callback(callback):
+    data = callback.get('data', '')
+    message = callback.get('message') or {}
+    chat_id = (message.get('chat') or {}).get('id')
+
+    if data == 'support:stop':
+        user_id = (callback.get('from') or {}).get('id') or chat_id
+        try:
+            support_set(user_id, active=False)
+        except Exception as e:
+            print('support stop failed:', e)
+            return
+        requests.post(f'{API_URL}/editMessageText', json={
+            'chat_id': chat_id,
+            'message_id': message.get('message_id'),
+            'text': SUPPORT_STOPPED_TEXT,
+        })
+        return
+
+    # блокировка / разблокировка — только из чата поддержки
+    parts = data.split(':')
+    if len(parts) != 3 or parts[1] not in ('block', 'unblock') or not parts[2].isdigit():
+        return
+    if chat_id != SUPPORT_CHAT_ID:
+        return
+    action, user_id = parts[1], int(parts[2])
+    blocked = action == 'block'
+    try:
+        support_set(user_id, blocked=blocked, active=False)
+    except Exception as e:
+        print('support block failed:', e)
+        return
+    status = '🚫 Заблоковано' if blocked else '✅ Розблоковано'
+    requests.post(f'{API_URL}/editMessageText', json={
+        'chat_id': chat_id,
+        'message_id': message.get('message_id'),
+        'text': f"{message.get('text', '')}\n\n{status}",
+        'reply_markup': block_keyboard(user_id, blocked=blocked),
+    })
 
 
 def handle_update(update):
     message = update.get('message')
     if message:
-        text = message.get('text', '')
+        text = message.get('text') or ''
+        chat = message.get('chat') or {}
+        if chat.get('id') == SUPPORT_CHAT_ID:
+            # в чате поддержки интересны только ответы на сообщения бота
+            if message.get('reply_to_message') and not text.startswith('/'):
+                handle_support_reply(message)
+            return
         if is_help_command(text):
             send_language_choice(message['chat']['id'])
+        elif is_message_command(text):
+            if chat.get('type', 'private') == 'private':
+                start_support(message)
         elif is_reset_command(text):
             user_id = (message.get('from') or {}).get('id') or message['chat']['id']
             ok = reset_user_settings(user_id)
             send_text(message['chat']['id'], RESET_OK_TEXT if ok else RESET_FAIL_TEXT)
+        elif not text.startswith('/') and chat.get('type', 'private') == 'private':
+            forward_to_support(message)  # сработает только если человек в режиме обращения (/message)
         return
 
     callback = update.get('callback_query')
     if callback:
         data = callback.get('data', '')
-        if data.startswith('help:'):
+        if data.startswith('support:'):
+            handle_support_callback(callback)
+        elif data.startswith('help:'):
             lang = data.split(':', 1)[1]
             if lang in HELP_TEXT:
                 edit_to_help_text(
