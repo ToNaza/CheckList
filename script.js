@@ -37,6 +37,36 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const userId = getUserId();
 
+  // ===== Язык интерфейса =====
+  const SETTINGS_TABLE = 'user_settings';
+  const LS_LANG = 'wl_lang';
+  const LS_HIDE_TOUR = 'wl_hide_tour';
+  const lsGet = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  const lsSet = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) { /* не критично */ } };
+
+  const cachedLang = lsGet(LS_LANG);
+  let lang = window.I18N?.[cachedLang] ? cachedLang : 'en';
+  let settings = { lang: window.I18N?.[cachedLang] ? cachedLang : null, hide_tour: lsGet(LS_HIDE_TOUR) === '1' };
+
+  function t(key, vars) {
+    let text = window.I18N?.[lang]?.[key] ?? window.I18N?.en?.[key] ?? key;
+    if (vars) Object.keys(vars).forEach((k) => { text = text.split('{' + k + '}').join(vars[k]); });
+    return text;
+  }
+
+  const sortLocale = () => (lang === 'ua' ? 'uk' : 'en');
+
+  function applyLang() {
+    document.documentElement.lang = lang === 'ua' ? 'uk' : 'en';
+    document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
+    document.querySelectorAll('[data-i18n-ph]').forEach((el) => { el.placeholder = t(el.dataset.i18nPh); });
+    // тексты, которые зависят от состояния окна записи
+    if (modalTitle && submitBtn) {
+      modalTitle.textContent = editingId ? t('editTitle') : t('createTitle');
+      submitBtn.textContent = editingId ? t('save') : t('add');
+    }
+  }
+
   // ===== DOM =====
   const plusBtn = document.querySelector('.ostrov');
   const modalOverlay = document.getElementById('modalOverlay');
@@ -120,8 +150,8 @@ document.addEventListener('DOMContentLoaded', () => {
     resetPriceState(null);
     closeGroupPicker();
     resetPhotoUI();
-    modalTitle.textContent = 'Create a record';
-    submitBtn.textContent = 'Add';
+    modalTitle.textContent = t('createTitle');
+    submitBtn.textContent = t('add');
     modalOverlay.classList.remove('hidden');
   }
 
@@ -142,8 +172,8 @@ document.addEventListener('DOMContentLoaded', () => {
       existingPhotoPreview.classList.remove('hidden');
       uploadPlaceholder.classList.add('hidden');
     }
-    modalTitle.textContent = 'Edit record';
-    submitBtn.textContent = 'Save';
+    modalTitle.textContent = t('editTitle');
+    submitBtn.textContent = t('save');
     modalOverlay.classList.remove('hidden');
   }
 
@@ -163,7 +193,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function setEditMode(on) {
     editMode = on;
     document.body.classList.toggle('edit-mode', on);
-    showToast(on ? 'Edit mode ON: tap a block to edit it' : 'Edit mode OFF');
+    showToast(on ? t('editOn') : t('editOff'));
     haptic('medium');
   }
 
@@ -219,7 +249,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (Number(numberInput.value) > 0 && autoPrice === null) return;
     if (autoPrice !== null && link === autoLink) return; // та же ссылка — цена уже оттуда
 
-    setPriceStatus('Looking for the price…');
+    setPriceStatus(t('priceLooking'));
     let data = null;
     try {
       const res = await fetch('/api/price?url=' + encodeURIComponent(link));
@@ -232,11 +262,11 @@ document.addEventListener('DOMContentLoaded', () => {
       numberInput.value = data.price;
       autoPrice = data.price;
       autoLink = link;
-      setPriceStatus('Price filled in from the link — check it');
+      setPriceStatus(t('priceFilled'));
     } else {
       // цена от предыдущей ссылки к новой уже не относится
       if (autoPrice !== null) { numberInput.value = ''; autoPrice = null; autoLink = ''; }
-      setPriceStatus("Couldn't get the price from this link — please enter it manually");
+      setPriceStatus(t('priceFail'));
     }
   }
 
@@ -262,7 +292,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const g = (it.group_name || '').trim();
       if (g) counts.set(g, (counts.get(g) || 0) + 1);
     });
-    return [...counts.entries()].sort((a, b) => a[0].localeCompare(b[0], 'ru'));
+    return [...counts.entries()].sort((a, b) => a[0].localeCompare(b[0], sortLocale()));
   }
 
   function closeGroupPicker() {
@@ -299,12 +329,12 @@ document.addEventListener('DOMContentLoaded', () => {
       groupPicker.appendChild(btn);
     };
 
-    addOption('— No group —', '', '');
+    addOption(t('groupNone'), '', '');
     const names = getGroupNames();
     if (names.length === 0) {
       const empty = document.createElement('div');
       empty.className = 'group-empty';
-      empty.textContent = 'No groups yet — just type a name';
+      empty.textContent = t('groupEmpty');
       groupPicker.appendChild(empty);
     } else {
       names.forEach(([name, count]) => addOption(name, name, String(count)));
@@ -482,8 +512,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (modalOverlay.classList.contains('hidden')) renderList();
     showToast(
       changes.length === 1
-        ? `Price updated: ${changes[0].title} ${changes[0].from} → ${changes[0].to}`
-        : `${changes.length} prices updated`,
+        ? t('priceUpdated', { title: changes[0].title, from: changes[0].from, to: changes[0].to })
+        : t('pricesUpdated', { n: changes.length }),
       4500
     );
   }
@@ -570,10 +600,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const copy = [...arr];
     switch (mode) {
       case 'high':
-        copy.sort((a, b) => (a.title || '').localeCompare(b.title || '', 'ru'));
+        copy.sort((a, b) => (a.title || '').localeCompare(b.title || '', sortLocale()));
         break;
       case 'medium':
-        copy.sort((a, b) => (b.title || '').localeCompare(a.title || '', 'ru'));
+        copy.sort((a, b) => (b.title || '').localeCompare(a.title || '', sortLocale()));
         break;
       case 'low':
         copy.sort((a, b) => priceOf(a) - priceOf(b));
@@ -591,8 +621,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const unitPrice = (u) => (u.type === 'group' ? u.total : priceOf(u.item));
 
   const unitComparators = {
-    high: (a, b) => unitTitle(a).localeCompare(unitTitle(b), 'ru'),
-    medium: (a, b) => unitTitle(b).localeCompare(unitTitle(a), 'ru'),
+    high: (a, b) => unitTitle(a).localeCompare(unitTitle(b), sortLocale()),
+    medium: (a, b) => unitTitle(b).localeCompare(unitTitle(a), sortLocale()),
     low: (a, b) => unitPrice(a) - unitPrice(b),
     low2: (a, b) => unitPrice(b) - unitPrice(a)
   };
@@ -873,14 +903,14 @@ document.addEventListener('DOMContentLoaded', () => {
       if (ok) return true;
     } catch (e) { /* пробуем дальше */ }
 
-    window.prompt('Copy the link:', text);
+    window.prompt(t('copyPrompt'), text);
     return true;
   }
 
   async function finishShare() {
     const snapshot = buildSnapshot();
     if (snapshot.length === 0) {
-      showToast('Nothing to share — everything is left out');
+      showToast(t('nothingShare'));
       return;
     }
     shareBtn.disabled = true;
@@ -889,11 +919,11 @@ document.addEventListener('DOMContentLoaded', () => {
       linkPromise.catch(() => {}); // ошибку обработаем ниже
       await copyText(linkPromise);
       exitShareMode();
-      showToast('Link copied');
+      showToast(t('linkCopied'));
     } catch (err) {
       console.error(err);
       shareBtn.disabled = false;
-      showToast('Could not create the link. Try again');
+      showToast(t('linkFail'));
     }
   }
 
@@ -1014,7 +1044,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const { error } = await sb.from(TABLE).upsert(changed, { onConflict: 'id' });
     if (error) {
       console.error(error);
-      alert('Не удалось сохранить порядок');
+      alert(t('errOrder'));
       await loadItems();
     }
   }
@@ -1029,7 +1059,7 @@ document.addEventListener('DOMContentLoaded', () => {
   addForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     submitBtn.disabled = true;
-    submitBtn.textContent = editingId ? 'Saving...' : 'Adding...';
+    submitBtn.textContent = editingId ? t('saving') : t('adding');
 
     try {
       const title = titleInput.value.trim();
@@ -1038,7 +1068,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const groupName = groupInput.value.trim() || null;
 
       if (!title) {
-        alert('Введите описание');
+        alert(t('errTitle'));
         return;
       }
 
@@ -1093,21 +1123,21 @@ document.addEventListener('DOMContentLoaded', () => {
       await loadItems();
     } catch (err) {
       console.error(err);
-      alert('Что-то пошло не так. Попробуйте ещё раз.');
+      alert(t('errGeneric'));
     } finally {
       submitBtn.disabled = false;
-      submitBtn.textContent = editingId ? 'Save' : 'Add';
+      submitBtn.textContent = editingId ? t('save') : t('add');
     }
   });
 
   // ===== Удаление записи =====
   async function deleteItem(id) {
     if (viewerMode || shareMode) return;
-    if (!confirm('Удалить этот элемент?')) return;
+    if (!confirm(t('confirmDelete'))) return;
     const { error } = await sb.from(TABLE).delete().eq('id', id).eq('user_id', userId);
     if (error) {
       console.error(error);
-      alert('Не удалось удалить');
+      alert(t('errDelete'));
       return;
     }
     await loadItems();
@@ -1123,20 +1153,230 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   document.addEventListener('click', (e) => {
+    if (tourActive) return; // во время обучения панель открывает и закрывает само обучение
     if (!filterPanel.contains(e.target) && e.target !== filterBtn) {
       filterPanel.classList.add('hidden');
     }
   });
 
+  // ===== Настройки пользователя (язык, «больше не показывать») =====
+  // Хранятся в Supabase (чтобы бот мог их сбросить командой /reset_setting) и дублируются в localStorage.
+  async function loadSettings() {
+    try {
+      const { data, error } = await sb
+        .from(SETTINGS_TABLE)
+        .select('lang, hide_tour')
+        .eq('user_id', userId)
+        .maybeSingle();
+      if (error) throw error;
+      // база достижима — она главная (в том числе когда настройки сброшены ботом)
+      settings = {
+        lang: window.I18N?.[data?.lang] ? data.lang : null,
+        hide_tour: !!data?.hide_tour
+      };
+      lsSet(LS_LANG, settings.lang);
+      lsSet(LS_HIDE_TOUR, settings.hide_tour ? '1' : null);
+    } catch (e) {
+      // базы нет (например, не создана таблица) — живём на том, что запомнил браузер
+      console.warn('settings: using local copy', e);
+    }
+    lang = settings.lang || 'en';
+    applyLang();
+  }
+
+  async function saveSettings(patch) {
+    Object.assign(settings, patch);
+    lsSet(LS_LANG, settings.lang);
+    lsSet(LS_HIDE_TOUR, settings.hide_tour ? '1' : null);
+    try {
+      const { error } = await sb.from(SETTINGS_TABLE).upsert({
+        user_id: userId,
+        lang: settings.lang,
+        hide_tour: settings.hide_tour,
+        updated_at: new Date().toISOString()
+      }, { onConflict: 'user_id' });
+      if (error) throw error;
+    } catch (e) {
+      console.warn('settings: not saved to the database', e);
+    }
+  }
+
+  // ===== Окна выбора языка и приглашения на обучение =====
+  const langOverlay = document.getElementById('langOverlay');
+  const offerOverlay = document.getElementById('offerOverlay');
+  const offerHide = document.getElementById('offerHide');
+
+  function askLanguage() {
+    return new Promise((resolve) => {
+      langOverlay.classList.remove('hidden');
+      const onClick = (e) => {
+        const btn = e.target.closest('[data-lang]');
+        if (!btn) return;
+        langOverlay.removeEventListener('click', onClick);
+        langOverlay.classList.add('hidden');
+        resolve(btn.dataset.lang);
+      };
+      langOverlay.addEventListener('click', onClick);
+    });
+  }
+
+  function askTour() {
+    return new Promise((resolve) => {
+      offerHide.checked = false;
+      offerOverlay.classList.remove('hidden');
+      const finish = async (accepted) => {
+        offerOverlay.classList.add('hidden');
+        offerYes.removeEventListener('click', yes);
+        offerNo.removeEventListener('click', no);
+        if (offerHide.checked) await saveSettings({ hide_tour: true });
+        resolve(accepted);
+      };
+      const yes = () => finish(true);
+      const no = () => finish(false);
+      const offerYes = document.getElementById('offerYes');
+      const offerNo = document.getElementById('offerNo');
+      offerYes.addEventListener('click', yes);
+      offerNo.addEventListener('click', no);
+    });
+  }
+
+  // ===== Интерактивное обучение =====
+  // Каждый шаг подсвечивает нужное место, сверху показывает подсказку с крестиком.
+  // Подсказка пропадает сама через TOUR_STEP_MS: тогда обучение переходит к следующему шагу.
+  // Крестик закрывает обучение целиком.
+  const TOUR_STEP_MS = 10000;
+  const tourShield = document.getElementById('tourShield');
+  const tourSpot = document.getElementById('tourSpot');
+  const tourTip = document.getElementById('tourTip');
+  const tourText = document.getElementById('tourText');
+  const tourCount = document.getElementById('tourCount');
+  const tourNextBtn = document.getElementById('tourNext');
+  const tourCloseBtn = document.getElementById('tourClose');
+  const tourTimerBar = document.getElementById('tourTimerBar');
+  const filterPanelEl = document.getElementById('filterPanel');
+
+  // modal / panel — в каком состоянии должен быть интерфейс на этом шаге
+  const TOUR_STEPS = [
+    { sel: '.ostrov', key: 'tourPlus' },
+    { sel: '#dropZone', key: 'tourPhoto', modal: true },
+    { sel: '#linkInput', key: 'tourLink', modal: true },
+    { sel: '#numberInput', key: 'tourPrice', modal: true },
+    { sel: '#groupInput', key: 'tourGroup', modal: true },
+    { sel: '.list .block_r', fallback: '.list', key: 'tourOpen' },
+    { sel: '.ostrov', key: 'tourEdit' },
+    { sel: '.list .sortable-unit', fallback: '.list', key: 'tourDrag' },
+    { sel: '.fo', key: 'tourFooter' },
+    { sel: '#filterPanel', key: 'tourFilters', panel: true },
+    { sel: '#sharebtn', key: 'tourShare' }
+  ];
+
+  let tourActive = false;
+  let tourIndex = 0;
+  let tourTimer = null;
+
+  function tourPrepare(step) {
+    if (step.modal && modalOverlay.classList.contains('hidden')) openModalForCreate();
+    if (!step.modal && !modalOverlay.classList.contains('hidden')) closeModal();
+    filterPanelEl.classList.toggle('hidden', !step.panel);
+  }
+
+  function tourTarget(step) {
+    return document.querySelector(step.sel) || (step.fallback && document.querySelector(step.fallback)) || null;
+  }
+
+  function placeTour() {
+    if (!tourActive) return;
+    const step = TOUR_STEPS[tourIndex];
+    const el = tourTarget(step);
+    if (!el) { tourSpot.classList.add('hidden'); return; }
+
+    el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    const r = el.getBoundingClientRect();
+    const pad = 6;
+    tourSpot.classList.remove('hidden');
+    tourSpot.style.left = (r.left - pad) + 'px';
+    tourSpot.style.top = (r.top - pad) + 'px';
+    tourSpot.style.width = (r.width + pad * 2) + 'px';
+    tourSpot.style.height = (r.height + pad * 2) + 'px';
+
+    // Подсказка сверху; если подсвеченное место в верхней части экрана — переносим вниз, чтобы не закрывать его
+    const tipH = tourTip.offsetHeight || 120;
+    const atTop = r.top < tipH + 30;
+    tourTip.classList.toggle('bottom', atTop);
+  }
+
+  function showTourStep(i) {
+    clearTimeout(tourTimer);
+    if (i >= TOUR_STEPS.length) { endTour(); return; }
+    tourIndex = i;
+    const step = TOUR_STEPS[i];
+    tourPrepare(step);
+
+    tourText.textContent = t(step.key);
+    tourCount.textContent = `${i + 1}/${TOUR_STEPS.length}`;
+    tourNextBtn.textContent = i === TOUR_STEPS.length - 1 ? t('tourDone') : t('tourNext');
+    tourTip.classList.remove('hidden');
+
+    // полоска времени до автоматического перехода
+    tourTimerBar.style.animation = 'none';
+    void tourTimerBar.offsetWidth;
+    tourTimerBar.style.animation = `tour-timer ${TOUR_STEP_MS}ms linear forwards`;
+
+    requestAnimationFrame(() => requestAnimationFrame(placeTour));
+    tourTimer = setTimeout(() => showTourStep(i + 1), TOUR_STEP_MS);
+  }
+
+  function startTour() {
+    if (tourActive || viewerMode) return;
+    if (editMode) { editMode = false; document.body.classList.remove('edit-mode'); }
+    if (shareMode) exitShareMode();
+    tourActive = true;
+    tourShield.classList.remove('hidden');
+    showTourStep(0);
+  }
+
+  function endTour() {
+    clearTimeout(tourTimer);
+    tourActive = false;
+    tourShield.classList.add('hidden');
+    tourSpot.classList.add('hidden');
+    tourTip.classList.add('hidden');
+    filterPanelEl.classList.add('hidden');
+    if (!modalOverlay.classList.contains('hidden')) closeModal();
+  }
+
+  tourNextBtn.addEventListener('click', () => showTourStep(tourIndex + 1));
+  tourCloseBtn.addEventListener('click', endTour);
+  window.addEventListener('resize', placeTour);
+  modalOverlay.addEventListener('scroll', placeTour, true);
+
   // ===== Старт =====
-  initSortable();
-  (async () => {
+  async function startList() {
     const token = getStartParam();
     if (token) {
       const ok = await loadShared(token);
       if (ok) return;
-      showToast('Shared list not found');
+      showToast(t('sharedNotFound'));
     }
-    loadItems({ checkPrices: true });
-  })();
+    await loadItems({ checkPrices: true });
+  }
+
+  async function onboarding(listReady) {
+    if (!settings.lang) {
+      const chosen = await askLanguage();
+      lang = chosen;
+      await saveSettings({ lang: chosen });
+      applyLang();
+    }
+    await listReady;               // нужно знать, не чужой ли это список
+    if (viewerMode || settings.hide_tour) return;
+    const accepted = await askTour();
+    if (accepted) startTour();
+  }
+
+  applyLang();                     // сразу показываем сохранённый язык, без мигания
+  initSortable();
+  const settingsReady = loadSettings();
+  const listReady = startList();
+  settingsReady.then(() => onboarding(listReady));
 });

@@ -793,3 +793,187 @@ body.viewer-mode{
         }
     }
 }
+
+
+/* ===== Окна выбора языка и приглашения на обучение ===== */
+.modal-overlay{
+    &#langOverlay,
+    &#offerOverlay{
+        z-index: 80;
+    }
+
+    .modal-box.dialog-box{
+        max-width: 22rem;
+        text-align: center;
+
+        .dialog-title{
+            margin: 0 0 18px;
+            font-size: 18px;
+            font-weight: 600;
+            color: white;
+        }
+
+        .choice-row{
+            display: flex;
+            gap: 10px;
+        }
+
+        .choice-btn{
+            flex: 1;
+            padding: 10px 8px;
+            border-radius: 8px;
+            border: 1px solid rgb(58, 58, 58);
+            background-color: rgb(15, 15, 15);
+            color: white;
+            font-size: 15px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+
+            &:hover{
+                background-color: rgb(40, 40, 40);
+            }
+
+            &.primary{
+                background-color: rgb(79, 70, 229);
+                border-color: rgb(79, 70, 229);
+
+                &:hover{
+                    background-color: rgb(99, 102, 241);
+                }
+            }
+        }
+
+        .check-row{
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 16px;
+            font-size: 14px;
+            color: rgb(160, 160, 160);
+            cursor: pointer;
+
+            input{
+                width: 16px;
+                height: 16px;
+                margin: 0;
+                cursor: pointer;
+            }
+        }
+    }
+}
+
+
+/* ===== Обучение ===== */
+.tour-shield{
+    position: fixed;
+    inset: 0;
+    z-index: 100;        /* перехватывает нажатия: во время обучения приложение не реагирует на тапы */
+
+    &.hidden{
+        display: none;
+    }
+}
+
+.tour-spot{
+    position: fixed;
+    z-index: 101;
+    pointer-events: none;
+    border-radius: 12px;
+    border: 2px solid rgb(0, 206, 0);
+    box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.72);   /* затемняет всё, кроме подсвеченного места */
+    transition: left 0.25s, top 0.25s, width 0.25s, height 0.25s;
+
+    &.hidden{
+        display: none;
+    }
+}
+
+.tour-tip{
+    position: fixed;
+    z-index: 102;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(92vw, 520px);
+    box-sizing: border-box;
+    padding: 14px 40px 0 16px;
+    border-radius: 14px;
+    background-color: rgb(24, 24, 24);
+    border: 1px solid rgb(58, 58, 58);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+    color: white;
+    overflow: hidden;
+
+    &.bottom{
+        top: auto;
+        bottom: 12px;
+    }
+
+    &.hidden{
+        display: none;
+    }
+
+    .tour-close{
+        position: absolute;
+        top: 6px;
+        right: 10px;
+        background: none;
+        border: none;
+        color: rgb(160, 160, 160);
+        font-size: 24px;
+        line-height: 1;
+        cursor: pointer;
+
+        &:hover{
+            color: white;
+        }
+    }
+
+    .tour-text{
+        margin: 0;
+        font-size: 14px;
+        line-height: 1.4;
+    }
+
+    .tour-footer{
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px 0 12px;
+
+        .tour-count{
+            font-size: 12px;
+            color: rgb(160, 160, 160);
+        }
+
+        .tour-next{
+            background-color: rgb(79, 70, 229);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            padding: 6px 16px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+    }
+
+    .tour-timer{
+        margin: 0 -40px 0 -16px;
+        height: 3px;
+        background-color: rgb(58, 58, 58);
+
+        i{
+            display: block;
+            height: 100%;
+            width: 100%;
+            background-color: rgb(0, 206, 0);
+            transform-origin: left;
+        }
+    }
+}
+
+@keyframes tour-timer{
+    from{ transform: scaleX(1); }
+    to{ transform: scaleX(0); }
+}

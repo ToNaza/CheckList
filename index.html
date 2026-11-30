@@ -13,6 +13,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="./i18n.js" defer></script>
     <script src="./script.js" defer></script>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -23,39 +24,39 @@
 </head>
 <body>
     <header>
-    <button type="button" id="sharebtn" class="share-btn">Share</button>
-    <span id="viewerNote" class="viewer-note hidden">Shared list</span>
+    <button type="button" id="sharebtn" class="share-btn" data-i18n="share">Share</button>
+    <span id="viewerNote" class="viewer-note hidden" data-i18n="sharedList">Shared list</span>
     <div class="filter-wrap">
-        <button type="button" id="filterBtn" class="filter-btn">Filters ▾</button>
+        <button type="button" id="filterBtn" class="filter-btn" data-i18n="filters">Filters ▾</button>
 
         <div id="filterPanel" class="filter-panel hidden">
 
             <div class="filter-group">
-                <label for="viewMode">Show</label>
+                <label for="viewMode" data-i18n="show">Show</label>
                 <select id="viewMode" class="select-box">
-                    <option value="all" selected>All</option>
-                    <option value="groupsOnly">Groups only</option>
-                    <option value="individualOnly">Individual only</option>
+                    <option value="all" selected data-i18n="viewAll">All</option>
+                    <option value="groupsOnly" data-i18n="viewGroups">Groups only</option>
+                    <option value="individualOnly" data-i18n="viewIndividual">Individual only</option>
                 </select>
             </div>
 
             <div class="filter-group">
-                <label>Price</label>
+                <label data-i18n="price">Price</label>
                 <div class="range-row">
-                    <input type="number" id="priceMin" class="range-input" placeholder="from" min="0">
+                    <input type="number" id="priceMin" class="range-input" placeholder="from" data-i18n-ph="from" min="0">
                     <span class="range-sep">—</span>
-                    <input type="number" id="priceMax" class="range-input" placeholder="to" min="0">
+                    <input type="number" id="priceMax" class="range-input" placeholder="to" data-i18n-ph="to" min="0">
                 </div>
             </div>
 
             <div class="filter-group">
-                <label for="searchPriority">Sort</label>
+                <label for="searchPriority" data-i18n="sort">Sort</label>
                 <select id="searchPriority" class="select-box">
-                    <option value="a1" selected>Base</option>
-                    <option value="high">A-Z (A-Я)</option>
-                    <option value="medium">Z-A (Я-А)</option>
-                    <option value="low">Lowest price first↓</option>
-                    <option value="low2">Initially expensive↑</option>
+                    <option value="a1" selected data-i18n="sortBase">Base</option>
+                    <option value="high" data-i18n="sortAZ">A-Z</option>
+                    <option value="medium" data-i18n="sortZA">Z-A</option>
+                    <option value="low" data-i18n="sortLow">Lowest price first ↓</option>
+                    <option value="low2" data-i18n="sortHigh">Most expensive first ↑</option>
                 </select>
             </div>
 
@@ -65,8 +66,7 @@
 
     <div id="shareHint" class="share-hint hidden">
         <div class="share-hint-text">
-            <p>Натисніть на блок або групу, щоб не ділитися ними. Натисніть повторно «Share», щоб скопіювати посилання.</p>
-            <p>Tap a block or group to leave it out. Tap "Share" again to copy the link.</p>
+            <p data-i18n="shareHint">Tap a block or group to leave it out. Tap “Share” again to copy the link.</p>
         </div>
         <button type="button" id="shareCancel" class="share-cancel">&times;</button>
     </div>
@@ -108,7 +108,7 @@
                     <input type="file" id="fileInput" accept="image/*" class="hidden">
 
                     <div id="uploadPlaceholder" class="upload-placeholder">
-                        <span>Add photo</span>
+                        <span data-i18n="addPhoto">Add photo</span>
                     </div>
 
                     <img id="existingPhotoPreview" class="existing-photo hidden" src="" alt="Current photo">
@@ -117,33 +117,33 @@
                         <div class="cropper-frame">
                             <img id="cropImage" src="" alt="Crop target">
                         </div>
-                        <button type="button" id="resetCropBtn" class="undo-btn">Undo</button>
+                        <button type="button" id="resetCropBtn" class="undo-btn" data-i18n="undo">Undo</button>
                     </div>
                 </div>
             </div>
 
             <div class="form-group">
-                <label for="linkInput">Link</label>
+                <label for="linkInput" data-i18n="linkLabel">Link</label>
                 <input type="url" id="linkInput" placeholder="https://">
                 <span id="priceStatus" class="field-hint"></span>
             </div>
 
             <div class="form-group">
                 <div class="form-label-row">
-                    <label for="titleInput">Brief description</label>
+                    <label for="titleInput" data-i18n="descLabel">Brief description</label>
                     <span id="charCounter">0 / 50</span>
                 </div>
-                <input type="text" id="titleInput" maxlength="50" placeholder="Text">
+                <input type="text" id="titleInput" maxlength="50" placeholder="Text" data-i18n-ph="descPh">
             </div>
 
             <div class="form-group">
-                <label for="numberInput">Price</label>
+                <label for="numberInput" data-i18n="price">Price</label>
                 <input type="number" id="numberInput" placeholder="0">
             </div>
 
             <div class="form-group">
-                <label for="groupInput">Group (optional)</label>
-                <input type="text" id="groupInput" autocomplete="off" placeholder="Tap to type · hold to pick existing">
+                <label for="groupInput" data-i18n="groupLabel">Group (optional)</label>
+                <input type="text" id="groupInput" autocomplete="off" placeholder="Tap to type · hold to pick existing" data-i18n-ph="groupPh">
                 <div id="groupPicker" class="group-picker hidden"></div>
             </div>
 
@@ -151,6 +151,42 @@
 
         </form>
     </div>
+</div>
+
+<!-- Выбор языка (при первом входе) -->
+<div id="langOverlay" class="modal-overlay hidden">
+    <div class="modal-box dialog-box">
+        <h3 class="dialog-title">Select language / Оберіть мову</h3>
+        <div class="choice-row">
+            <button type="button" class="choice-btn" data-lang="en">English</button>
+            <button type="button" class="choice-btn" data-lang="ua">Українська</button>
+        </div>
+    </div>
+</div>
+
+<!-- Предложение пройти обучение -->
+<div id="offerOverlay" class="modal-overlay hidden">
+    <div class="modal-box dialog-box">
+        <h3 class="dialog-title" data-i18n="offerTitle"></h3>
+        <div class="choice-row">
+            <button type="button" id="offerYes" class="choice-btn primary" data-i18n="offerYes"></button>
+            <button type="button" id="offerNo" class="choice-btn" data-i18n="offerNo"></button>
+        </div>
+        <label class="check-row"><input type="checkbox" id="offerHide"><span data-i18n="offerHide"></span></label>
+    </div>
+</div>
+
+<!-- Обучение: затемнение с подсветкой, подсказка сверху -->
+<div id="tourShield" class="tour-shield hidden"></div>
+<div id="tourSpot" class="tour-spot hidden"></div>
+<div id="tourTip" class="tour-tip hidden">
+    <button type="button" id="tourClose" class="tour-close">&times;</button>
+    <p id="tourText" class="tour-text"></p>
+    <div class="tour-footer">
+        <span id="tourCount" class="tour-count"></span>
+        <button type="button" id="tourNext" class="tour-next"></button>
+    </div>
+    <div class="tour-timer"><i id="tourTimerBar"></i></div>
 </div>
 
 <div id="toast" class="toast"></div>

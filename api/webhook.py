@@ -6,6 +6,21 @@ from http.server import BaseHTTPRequestHandler
 BOT_TOKEN = os.environ.get('TELEGRAM_BOT_TOKEN')
 API_URL = f'https://api.telegram.org/bot{BOT_TOKEN}'
 
+# Для команды /reset_setting (те же переменные, что уже заданы в Vercel для загрузки фото)
+SUPABASE_URL = (os.environ.get('SUPABASE_URL') or '').rstrip('/')
+SUPABASE_KEY = os.environ.get('SUPABASE_SERVICE_ROLE_KEY')
+
+RESET_OK_TEXT = (
+    'Settings reset ✅\n'
+    'The app will ask for the language again (and offer the tour) next time you open it.\n\n'
+    'Налаштування скинуто ✅\n'
+    'Застосунок знову запитає мову (і запропонує навчання), коли ви наступного разу його відкриєте.'
+)
+RESET_FAIL_TEXT = (
+    'Could not reset the settings. Please try again later.\n'
+    'Не вдалося скинути налаштування. Спробуйте пізніше.'
+)
+
 HELP_TEXT = {
     'en': """<b>Help</b>
 
@@ -98,17 +113,49 @@ def answer_callback(callback_query_id):
     })
 
 
+def command_of(text):
+    # '/help' и '/help@имя_бота' (так команда приходит в группах) -> '/help'
+    first_word = text.strip().split()[0] if text and text.strip() else ''
+    return first_word.split('@')[0]
+
+
 def is_help_command(text):
-    # '/help' и '/help@имя_бота' (так команда приходит в группах)
-    first_word = text.strip().split(' ')[0] if text else ''
-    return first_word.split('@')[0] == '/help'
+    return command_of(text) == '/help'
+
+
+def is_reset_command(text):
+    return command_of(text) in ('/reset_setting', '/reset_settings')
+
+
+def reset_user_settings(user_id):
+    """Удаляет сохранённые настройки пользователя (язык, «больше не показывать»). True — если получилось."""
+    if not SUPABASE_URL or not SUPABASE_KEY:
+        print('reset_setting: SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY are not set')
+        return False
+    resp = requests.delete(
+        f'{SUPABASE_URL}/rest/v1/user_settings',
+        params={'user_id': f'eq.{user_id}'},
+        headers={'apikey': SUPABASE_KEY, 'Authorization': f'Bearer {SUPABASE_KEY}'},
+    )
+    if not resp.ok:
+        print('reset_setting failed:', resp.text)
+    return bool(resp.ok)
+
+
+def send_text(chat_id, text):
+    requests.post(f'{API_URL}/sendMessage', json={'chat_id': chat_id, 'text': text})
 
 
 def handle_update(update):
     message = update.get('message')
     if message:
-        if is_help_command(message.get('text', '')):
+        text = message.get('text', '')
+        if is_help_command(text):
             send_language_choice(message['chat']['id'])
+        elif is_reset_command(text):
+            user_id = (message.get('from') or {}).get('id') or message['chat']['id']
+            ok = reset_user_settings(user_id)
+            send_text(message['chat']['id'], RESET_OK_TEXT if ok else RESET_FAIL_TEXT)
         return
 
     callback = update.get('callback_query')
