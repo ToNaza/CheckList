@@ -1,7 +1,10 @@
 import os
 import re
 import json
+import time
 import requests
+from datetime import datetime, timezone, timedelta
+from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler
 
 BOT_TOKEN = os.environ.get('TELEGRAM_BOT_TOKEN')
@@ -33,6 +36,26 @@ SUPPORT_ERROR_TEXT = 'Тимчасова помилка. Спробуйте ще
 SUPPORT_REPLY_HEADER = '💬 Підтримка / Support:\n\n'
 BLOCK_LABEL = '🚫 Заблокувати'
 UNBLOCK_LABEL = '✅ Розблокувати'
+
+# ============================================================
+# РАССЫЛКА: в чате поддержки /news -> следующее сообщение админа уходит всем пользователям бота.
+# Получатели: все, кто писал боту (bot_users) + все, кто открывал мини-апп (user_settings).
+# ============================================================
+NEWS_EXPIRES_MIN = 15          # сколько ждём сообщение после /news
+BROADCAST_BATCH = 20           # сообщений за «такт» (лимит Telegram — около 30 в секунду)
+BROADCAST_PAUSE = 1.0          # пауза между тактами, секунд
+BROADCAST_WORKERS = 10
+BROADCAST_TIME_LIMIT = 50      # секунд; если не успели — останавливаемся и честно пишем, сколько осталось
+
+NEWS_ARMED_TEXT = (
+    '📣 Наступне ваше повідомлення в цьому чаті буде надіслано всім користувачам бота.\n'
+    'Підійде текст, фото, відео або файл. Скасувати: /news_cancel\n\n'
+    'Якщо бот не бачить звичайні повідомлення в групі, зробіть його адміністратором чату '
+    'або надішліть розсилку відповіддю (reply) на це повідомлення.'
+)
+NEWS_CANCELLED_TEXT = 'Розсилку скасовано.'
+NEWS_NOT_ADMIN_TEXT = 'Розсилку можуть запускати лише адміністратори цього чату.'
+NEWS_ERROR_TEXT = 'Не вдалося підготувати розсилку (помилка бази). Спробуйте пізніше.'
 
 RESET_OK_TEXT = (
     'Settings reset ✅\n'
@@ -224,6 +247,216 @@ def who_is(user):
     return nick or name or 'без імені'
 
 
+# ----- пользователи бота и рассылка -----
+def sb_enabled():
+    return bool(SUPABASE_URL and SUPABASE_KEY)
+
+
+def register_user(user_id):
+    """Запоминаем, что человек писал боту (для рассылки). Любая ошибка здесь не должна ломать ответ бота."""
+    if not sb_enabled() or not user_id:
+        return
+    try:
+        requests.post(
+            f'{SUPABASE_URL}/rest/v1/bot_users',
+            params={'on_conflict': 'user_id'},
+            headers=_sb_headers({'Prefer': 'resolution=merge-duplicates', 'Content-Type': 'application/json'}),
+            json={'user_id': str(user_id), 'blocked_bot': False,
+                  'updated_at': datetime.now(timezone.utc).isoformat()},
+        )
+    except Exception as e:
+        print('register_user failed:', e)
+
+
+def mark_unreachable(user_id):
+    """Человек заблокировал бота / удалил аккаунт — больше не пытаемся слать ему рассылку (пока он сам не напишет)."""
+    try:
+        requests.post(
+            f'{SUPABASE_URL}/rest/v1/bot_users',
+            params={'on_conflict': 'user_id'},
+            headers=_sb_headers({'Prefer': 'resolution=merge-duplicates', 'Content-Type': 'application/json'}),
+            json={'user_id': str(user_id), 'blocked_bot': True,
+                  'updated_at': datetime.now(timezone.utc).isoformat()},
+        )
+    except Exception as e:
+        print('mark_unreachable failed:', e)
+
+
+def fetch_column(table, column='user_id', extra=None):
+    """Все значения колонки (постранично по 1000). Бросает исключение при ошибке базы."""
+    out, offset = [], 0
+    while True:
+        params = {'select': column, 'order': column, 'limit': 1000, 'offset': offset}
+        params.update(extra or {})
+        resp = requests.get(f'{SUPABASE_URL}/rest/v1/{table}', params=params, headers=_sb_headers())
+        if not resp.ok:
+            raise RuntimeError(f'fetch {table} failed: {resp.text}')
+        rows = resp.json()
+        out.extend(r[column] for r in rows)
+        if len(rows) < 1000:
+            return out
+        offset += 1000
+
+
+def get_recipients():
+    """Числовые Telegram id: писавшие боту + открывавшие мини-апп, минус заблокировавшие бота."""
+    ids = set(fetch_column('bot_users', extra={'blocked_bot': 'eq.false'}))
+    ids |= set(fetch_column('user_settings'))
+    stopped = set(fetch_column('bot_users', extra={'blocked_bot': 'eq.true'}))
+    return sorted(int(i) for i in ids - stopped if str(i).isdigit() and int(i) > 0)
+
+
+def is_chat_admin(chat_id, user_id):
+    resp = requests.post(f'{API_URL}/getChatMember', json={'chat_id': chat_id, 'user_id': user_id})
+    if not resp.ok:
+        return False
+    return (resp.json().get('result') or {}).get('status') in ('creator', 'administrator')
+
+
+def arm_news(admin_id):
+    resp = requests.post(
+        f'{SUPABASE_URL}/rest/v1/news_pending',
+        params={'on_conflict': 'admin_id'},
+        headers=_sb_headers({'Prefer': 'resolution=merge-duplicates', 'Content-Type': 'application/json'}),
+        json={'admin_id': str(admin_id), 'armed_at': datetime.now(timezone.utc).isoformat()},
+    )
+    if not resp.ok:
+        raise RuntimeError(f'arm_news failed: {resp.text}')
+
+
+def take_news_slot(admin_id):
+    """Атомарно снимает «взведённое» состояние. True — только одному вызову и только если /news был не позже NEWS_EXPIRES_MIN минут назад.
+    Благодаря этому повторная доставка того же апдейта Telegram не приведёт ко второй рассылке."""
+    if not sb_enabled() or not admin_id:
+        return False
+    try:
+        resp = requests.delete(
+            f'{SUPABASE_URL}/rest/v1/news_pending',
+            params={'admin_id': f'eq.{admin_id}'},
+            headers=_sb_headers({'Prefer': 'return=representation'}),
+        )
+        if not resp.ok:
+            return False
+        rows = resp.json()
+        if not rows:
+            return False
+        armed_at = datetime.fromisoformat(rows[0]['armed_at'].replace('Z', '+00:00'))
+        return datetime.now(timezone.utc) - armed_at <= timedelta(minutes=NEWS_EXPIRES_MIN)
+    except Exception as e:
+        print('take_news_slot failed:', e)
+        return False
+
+
+def send_news_to(user_id, from_chat_id, message_id):
+    """'ok' | 'unreachable' (заблокировал бота и т.п.) | 'error'. Копируем сообщение как есть: текст, форматирование, фото, файлы."""
+    payload = {'chat_id': user_id, 'from_chat_id': from_chat_id, 'message_id': message_id}
+    for attempt in range(2):
+        resp = requests.post(f'{API_URL}/copyMessage', json=payload)
+        if resp.ok:
+            return 'ok'
+        try:
+            data = resp.json()
+        except Exception:
+            data = {}
+        code = data.get('error_code')
+        if code == 429 and attempt == 0:
+            time.sleep(min((data.get('parameters') or {}).get('retry_after', 1), 5))
+            continue
+        if code in (400, 403):
+            return 'unreachable'
+        print('copyMessage failed:', user_id, resp.text[:200])
+        return 'error'
+    return 'error'
+
+
+def run_broadcast(message):
+    chat_id = message['chat']['id']
+    try:
+        ids = get_recipients()
+    except Exception as e:
+        print('get_recipients failed:', e)
+        send_text(chat_id, NEWS_ERROR_TEXT)
+        return
+    if not ids:
+        send_text(chat_id, 'Немає кого сповіщати: у базі ще нема користувачів.')
+        return
+
+    started = time.time()
+    done = ok = unreachable = errors = 0
+    stopped_early = False
+    with ThreadPoolExecutor(max_workers=BROADCAST_WORKERS) as pool:
+        for i in range(0, len(ids), BROADCAST_BATCH):
+            if time.time() - started > BROADCAST_TIME_LIMIT:
+                stopped_early = True
+                break
+            batch = ids[i:i + BROADCAST_BATCH]
+            results = list(pool.map(lambda uid: (uid, send_news_to(uid, chat_id, message['message_id'])), batch))
+            for uid, res in results:
+                done += 1
+                if res == 'ok':
+                    ok += 1
+                elif res == 'unreachable':
+                    unreachable += 1
+                    mark_unreachable(uid)
+                else:
+                    errors += 1
+            if i + BROADCAST_BATCH < len(ids) and BROADCAST_PAUSE:
+                time.sleep(BROADCAST_PAUSE)
+
+    lines = [f'📣 Розсилку завершено: доставлено {ok} з {len(ids)}.']
+    if unreachable:
+        lines.append(f'Недоступні (заблокували бота або не запускали його): {unreachable}. Їм більше не надсилатиму.')
+    if errors:
+        lines.append(f'Помилки відправки: {errors}.')
+    if stopped_early:
+        lines.append(f'⚠️ Зупинено за лімітом часу: не оброблено {len(ids) - done}.')
+    send_text(chat_id, '\n'.join(lines))
+
+
+def start_news(message):
+    user_id = (message.get('from') or {}).get('id')
+    chat_id = message['chat']['id']
+    if not user_id or not is_chat_admin(chat_id, user_id):
+        send_text(chat_id, NEWS_NOT_ADMIN_TEXT)
+        return
+    try:
+        arm_news(user_id)
+    except Exception as e:
+        print('start_news failed:', e)
+        send_text(chat_id, NEWS_ERROR_TEXT)
+        return
+    send_text(chat_id, NEWS_ARMED_TEXT)
+
+
+def cancel_news(message):
+    user_id = (message.get('from') or {}).get('id')
+    if take_news_slot(user_id):
+        send_text(message['chat']['id'], NEWS_CANCELLED_TEXT)
+
+
+def handle_support_chat_message(message):
+    """Чат поддержки: /news, /news_cancel, рассылка следующим сообщением и ответы пользователям."""
+    text = message.get('text') or ''
+    command = command_of(text)
+    if command == '/news':
+        start_news(message)
+        return
+    if command == '/news_cancel':
+        cancel_news(message)
+        return
+    if text.startswith('/'):
+        return
+
+    replied = message.get('reply_to_message') or {}
+    is_ticket_reply = bool((replied.get('from') or {}).get('is_bot') and re.search(r'ID:\s*\d+', replied.get('text') or ''))
+    sender = message.get('from') or {}
+    if not is_ticket_reply and not sender.get('is_bot') and take_news_slot(sender.get('id')):
+        run_broadcast(message)
+        return
+    if replied:
+        handle_support_reply(message)
+
+
 def block_keyboard(user_id, blocked=False):
     label, action = (UNBLOCK_LABEL, 'unblock') if blocked else (BLOCK_LABEL, 'block')
     return {'inline_keyboard': [[{'text': label, 'callback_data': f'support:{action}:{user_id}'}]]}
@@ -349,10 +582,10 @@ def handle_update(update):
         text = message.get('text') or ''
         chat = message.get('chat') or {}
         if chat.get('id') == SUPPORT_CHAT_ID:
-            # в чате поддержки интересны только ответы на сообщения бота
-            if message.get('reply_to_message') and not text.startswith('/'):
-                handle_support_reply(message)
+            handle_support_chat_message(message)
             return
+        if chat.get('type', 'private') == 'private':
+            register_user((message.get('from') or {}).get('id') or chat.get('id'))
         if is_help_command(text):
             send_language_choice(message['chat']['id'])
         elif is_message_command(text):
@@ -369,6 +602,8 @@ def handle_update(update):
     callback = update.get('callback_query')
     if callback:
         data = callback.get('data', '')
+        if (callback.get('message') or {}).get('chat', {}).get('type', 'private') == 'private':
+            register_user((callback.get('from') or {}).get('id'))
         if data.startswith('support:'):
             handle_support_callback(callback)
         elif data.startswith('help:'):
