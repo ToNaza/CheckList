@@ -80,6 +80,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const numberInput = document.getElementById('numberInput');
   const linkInput = document.getElementById('linkInput');
   const priceStatus = document.getElementById('priceStatus');
+  const quantityInput = document.getElementById('quantityInput');
+  const totalHint = document.getElementById('totalHint');
   const groupInput = document.getElementById('groupInput');
   const groupPicker = document.getElementById('groupPicker');
 
@@ -148,6 +150,7 @@ document.addEventListener('DOMContentLoaded', () => {
     charCounter.textContent = '0 / 50';
     groupInput.value = '';
     resetPriceState(null);
+    updateTotalHint();
     closeGroupPicker();
     resetPhotoUI();
     modalTitle.textContent = t('createTitle');
@@ -162,10 +165,12 @@ document.addEventListener('DOMContentLoaded', () => {
     editingPhotoUrl = item.photo_url;
     titleInput.value = item.title || '';
     numberInput.value = item.price ?? '';
+    quantityInput.value = qtyOf(item);
     linkInput.value = item.link || '';
     groupInput.value = item.group_name || '';
     charCounter.textContent = `${titleInput.value.length} / 50`;
     resetPriceState(item);
+    updateTotalHint();
     closeGroupPicker();
     resetPhotoUI();
     if (item.photo_url && existingPhotoPreview) {
@@ -240,7 +245,23 @@ document.addEventListener('DOMContentLoaded', () => {
     autoLink = item && item.price_auto ? (item.link || '') : '';
   }
 
-  numberInput.addEventListener('input', () => { priceTouched = true; setPriceStatus(''); });
+  numberInput.addEventListener('input', () => { priceTouched = true; setPriceStatus(''); updateTotalHint(); });
+  quantityInput.addEventListener('input', updateTotalHint);
+
+  // Количество: целое число от 1 до 999; пусто / 0 / мусор -> 1
+  function clampQty(v) {
+    const n = Math.floor(Number(v));
+    return Number.isFinite(n) && n >= 1 ? Math.min(n, 999) : 1;
+  }
+
+  // Под ценой показываем итог, если штук больше одной
+  function updateTotalHint() {
+    const qty = clampQty(quantityInput.value);
+    const price = Number(numberInput.value) || 0;
+    totalHint.textContent = qty > 1 && price > 0
+      ? t('totalHint', { qty, price, total: Math.round(qty * price * 100) / 100 })
+      : '';
+  }
 
   async function fetchPriceFromLink() {
     const link = linkInput.value.trim();
@@ -263,6 +284,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (data && data.price) {
       numberInput.value = data.price;
+      updateTotalHint();
       autoPrice = data.price;
       autoLink = link;
       setPriceStatus(t('priceFilled'));
@@ -544,7 +566,10 @@ document.addEventListener('DOMContentLoaded', () => {
   // «Блок верхнего уровня» (unit) — это либо группа целиком, либо одиночная запись.
   // Именно такие блоки можно перетаскивать. Позиция блока хранится в sort_order:
   // у всех записей одной группы он одинаковый.
-  const priceOf = (it) => Number(it.price) || 0;
+  // Количество штук (старые записи без количества — 1 шт.)
+  const qtyOf = (it) => clampQty(it.quantity);
+  // Всё, что считается по цене (суммы, фильтр, сортировка), берёт итог: цена за штуку × количество
+  const priceOf = (it) => Math.round((Number(it.price) || 0) * qtyOf(it) * 100) / 100;
   const orderOf = (it) => Number(it.sort_order) || 0;
   const createdMs = (it) => Date.parse(it.created_at) || 0;
 
@@ -640,7 +665,7 @@ document.addEventListener('DOMContentLoaded', () => {
       <img class="photo" src="${item.photo_url || './media/notimg.svg'}" draggable="false" loading="lazy" decoding="async" />
       <div class="stovb">
         <p>${escapeHtml(item.title || '')}</p>
-        <p>${item.price ?? 0}<span class="currency-symbol">¤</span></p>
+        <p>${priceOf(item)}<span class="currency-symbol">¤</span>${qtyOf(item) > 1 ? `<span class="qty">×${qtyOf(item)}</span>` : ''}</p>
       </div>
       <button class="delete-btn"><img src="./media/trash_of.svg" draggable="false" /></button>
     `;
@@ -848,6 +873,7 @@ document.addEventListener('DOMContentLoaded', () => {
         out.push({
           title: it.title || '',
           price: Number(it.price) || 0,
+          quantity: qtyOf(it),
           link: it.link || '',
           photo_url: it.photo_url || null,
           group_name: (it.group_name || '').trim() || null,
@@ -1072,6 +1098,7 @@ document.addEventListener('DOMContentLoaded', () => {
     try {
       const title = titleInput.value.trim();
       const price = Number(numberInput.value) || 0;
+      const quantity = clampQty(quantityInput.value);
       const link = linkInput.value.trim();
       const groupName = groupInput.value.trim() || null;
 
@@ -1086,7 +1113,7 @@ document.addEventListener('DOMContentLoaded', () => {
           const blob = await getCroppedBlob();
           if (blob) photoUrl = await uploadPhoto(blob, editingId);
         }
-        const payload = { title, price, link, photo_url: photoUrl, group_name: groupName, ...autoFields(price, link) };
+        const payload = { title, price, quantity, link, photo_url: photoUrl, group_name: groupName, ...autoFields(price, link) };
 
         // Если запись переехала в уже существующую группу — встаёт на место этой группы
         const oldGroup = (editingItem?.group_name || '').trim() || null;
@@ -1108,6 +1135,7 @@ document.addEventListener('DOMContentLoaded', () => {
             user_id: userId,
             title,
             price,
+            quantity,
             link,
             photo_url: null,
             group_name: groupName,
@@ -1145,6 +1173,7 @@ document.addEventListener('DOMContentLoaded', () => {
       user_id: userId,
       title: t('sampleTitle'),
       price: 0,
+      quantity: 1,
       link: '',
       photo_url: null,
       group_name: null,
@@ -1295,6 +1324,7 @@ document.addEventListener('DOMContentLoaded', () => {
     { key: 'tourLink', sel: '#linkInput', next: true },
     { key: 'tourTitle', sel: '#titleInput', next: true },
     { key: 'tourPrice', sel: '#numberInput', next: true },
+    { key: 'tourQuantity', sel: '#quantityInput', next: true },
     { key: 'tourGroup', sel: '#groupInput', holeBottom: 200, next: true },
     { key: 'tourSubmit', sel: '#submitBtn', waitFor: 'created', skip: 'createSample' },
     // tourOpen (открытие ссылки записи) в обучении не используется

@@ -136,10 +136,18 @@
                 <input type="text" id="titleInput" maxlength="50" placeholder="Text" data-i18n-ph="descPh">
             </div>
 
-            <div class="form-group">
-                <label for="numberInput" data-i18n="price">Price</label>
-                <input type="number" id="numberInput" placeholder="0">
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="numberInput" data-i18n="price">Price (each)</label>
+                    <input type="number" id="numberInput" placeholder="0">
+                </div>
+
+                <div class="form-group qty-group">
+                    <label for="quantityInput" data-i18n="quantity">Quantity</label>
+                    <input type="number" id="quantityInput" step="any" value="1" inputmode="numeric">
+                </div>
             </div>
+            <span id="totalHint" class="field-hint"></span>
 
             <div class="form-group">
                 <label for="groupInput" data-i18n="groupLabel">Group (optional)</label>
