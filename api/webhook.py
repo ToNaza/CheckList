@@ -23,17 +23,63 @@ SUPPORT_CHAT_ID = int(os.environ.get('SUPPORT_CHAT_ID') or -5387209774)
 SUPPORT_TABLE = 'support_users'
 SUPPORT_MAX_LEN = 3000
 
-SUPPORT_PROMPT_TEXT = (
-    'Напишіть своє звернення до техпідтримки, і ми найближчим часом відповімо на нього.\n\n'
-    'Write your message to tech support and we will reply as soon as possible.'
-)
-SUPPORT_STOP_LABEL = 'Зупинити зв’язок / Stop'
-SUPPORT_SENT_TEXT = 'Надіслано ✅ Ми відповімо вам тут. / Sent ✅ We will reply here.'
-SUPPORT_STOPPED_TEXT = 'Зв’язок зупинено. Щоб написати знову, надішліть /message\nContact stopped. To write again, send /message'
-SUPPORT_BLOCKED_TEXT = 'Ви заблоковані й не можете писати в підтримку.\nYou are blocked and cannot write to support.'
-SUPPORT_ONLY_TEXT = 'Підтримка приймає лише текстові повідомлення.\nSupport accepts text messages only.'
-SUPPORT_ERROR_TEXT = 'Тимчасова помилка. Спробуйте ще раз пізніше.\nTemporary error. Please try again later.'
-SUPPORT_REPLY_HEADER = '💬 Підтримка / Support:\n\n'
+# Тексты для пользователя: на языке чата (его человек выбирает при /start или в /help).
+# Если язык ещё не выбран (старые пользователи) — показываем обе версии.
+TEXTS = {
+    'prompt': {
+        'ua': 'Напишіть своє звернення до техпідтримки, і ми найближчим часом відповімо на нього.',
+        'en': 'Write your message to tech support and we will reply as soon as possible.',
+    },
+    'stop_label': {'ua': 'Зупинити зв’язок', 'en': 'Stop'},
+    'sent': {'ua': 'Надіслано ✅ Ми відповімо вам тут.', 'en': 'Sent ✅ We will reply here.'},
+    'stopped': {
+        'ua': 'Зв’язок зупинено. Щоб написати знову, надішліть /message',
+        'en': 'Contact stopped. To write again, send /message',
+    },
+    'blocked': {
+        'ua': 'Ви заблоковані й не можете писати в підтримку.',
+        'en': 'You are blocked and cannot write to support.',
+    },
+    'only_text': {
+        'ua': 'Підтримка приймає лише текстові повідомлення.',
+        'en': 'Support accepts text messages only.',
+    },
+    'error': {
+        'ua': 'Тимчасова помилка. Спробуйте ще раз пізніше.',
+        'en': 'Temporary error. Please try again later.',
+    },
+    'reply_header': {'ua': '💬 Підтримка:\n\n', 'en': '💬 Support:\n\n'},
+    'reset_ok': {
+        'ua': 'Налаштування скинуто ✅\nЗастосунок знову запитає мову (і запропонує навчання), коли ви наступного разу його відкриєте.',
+        'en': 'Settings reset ✅\nThe app will ask for the language again (and offer the tour) next time you open it.',
+    },
+    'reset_fail': {
+        'ua': 'Не вдалося скинути налаштування. Спробуйте пізніше.',
+        'en': 'Could not reset the settings. Please try again later.',
+    },
+}
+
+
+def tx(name, lang=None):
+    """Текст на языке lang ('ua' / 'en'); если язык неизвестен — обе версии подряд."""
+    d = TEXTS[name]
+    if lang in d:
+        return d[lang]
+    if name == 'stop_label':
+        return f"{d['ua']} / {d['en']}"
+    if name == 'reply_header':
+        return '💬 Підтримка / Support:\n\n'
+    return f"{d['ua']}\n{d['en']}"
+
+
+SUPPORT_PROMPT_TEXT = tx('prompt')
+SUPPORT_STOP_LABEL = tx('stop_label')
+SUPPORT_SENT_TEXT = tx('sent')
+SUPPORT_STOPPED_TEXT = tx('stopped')
+SUPPORT_BLOCKED_TEXT = tx('blocked')
+SUPPORT_ONLY_TEXT = tx('only_text')
+SUPPORT_ERROR_TEXT = tx('error')
+SUPPORT_REPLY_HEADER = tx('reply_header')
 BLOCK_LABEL = '🚫 Заблокувати'
 UNBLOCK_LABEL = '✅ Розблокувати'
 
@@ -57,16 +103,8 @@ NEWS_CANCELLED_TEXT = 'Розсилку скасовано.'
 NEWS_NOT_ADMIN_TEXT = 'Розсилку можуть запускати лише адміністратори цього чату.'
 NEWS_ERROR_TEXT = 'Не вдалося підготувати розсилку (помилка бази). Спробуйте пізніше.'
 
-RESET_OK_TEXT = (
-    'Settings reset ✅\n'
-    'The app will ask for the language again (and offer the tour) next time you open it.\n\n'
-    'Налаштування скинуто ✅\n'
-    'Застосунок знову запитає мову (і запропонує навчання), коли ви наступного разу його відкриєте.'
-)
-RESET_FAIL_TEXT = (
-    'Could not reset the settings. Please try again later.\n'
-    'Не вдалося скинути налаштування. Спробуйте пізніше.'
-)
+RESET_OK_TEXT = tx('reset_ok')
+RESET_FAIL_TEXT = tx('reset_fail')
 
 HELP_TEXT = {
     'en': """<b>Help</b>
@@ -167,6 +205,49 @@ def send_language_choice(chat_id):
         'text': CHOOSE_LANGUAGE_TEXT,
         'reply_markup': build_keyboard(),
     })
+
+
+def get_chat_lang(user_id):
+    """Язык чата пользователя ('ua' / 'en') или None, если ещё не выбран / база недоступна."""
+    if not sb_enabled() or not user_id:
+        return None
+    try:
+        resp = requests.get(
+            f'{SUPABASE_URL}/rest/v1/bot_users',
+            params={'user_id': f'eq.{user_id}', 'select': 'lang'},
+            headers=_sb_headers(),
+        )
+        rows = resp.json() if resp.ok else []
+        lang = rows[0].get('lang') if rows else None
+        return lang if lang in ('ua', 'en') else None
+    except Exception as e:
+        print('get_chat_lang failed:', e)
+        return None
+
+
+def set_chat_lang(user_id, lang):
+    """Запоминает язык чата (lang=None — сбрасывает). Ошибка не ломает ответ бота."""
+    if not sb_enabled() or not user_id:
+        return
+    try:
+        requests.post(
+            f'{SUPABASE_URL}/rest/v1/bot_users',
+            params={'on_conflict': 'user_id'},
+            headers=_sb_headers({'Prefer': 'resolution=merge-duplicates', 'Content-Type': 'application/json'}),
+            json={'user_id': str(user_id), 'lang': lang, 'blocked_bot': False,
+                  'updated_at': datetime.now(timezone.utc).isoformat()},
+        )
+    except Exception as e:
+        print('set_chat_lang failed:', e)
+
+
+def send_help(chat_id, lang):
+    """Справка сразу на языке чата (без повторного выбора языка)."""
+    payload = {'chat_id': chat_id, 'text': HELP_TEXT[lang], 'parse_mode': 'HTML', 'disable_web_page_preview': True}
+    resp = requests.post(f'{API_URL}/sendMessage', json=payload)
+    if not resp.ok and 'parse entities' in resp.text:
+        payload.pop('parse_mode')
+        requests.post(f'{API_URL}/sendMessage', json=payload)
 
 
 def edit_to_help_text(chat_id, message_id, lang):
@@ -503,25 +584,26 @@ def block_keyboard(user_id, blocked=False):
     return {'inline_keyboard': [[{'text': label, 'callback_data': f'support:{action}:{user_id}'}]]}
 
 
-def support_stop_keyboard():
-    return {'inline_keyboard': [[{'text': SUPPORT_STOP_LABEL, 'callback_data': 'support:stop'}]]}
+def support_stop_keyboard(lang=None):
+    return {'inline_keyboard': [[{'text': tx('stop_label', lang), 'callback_data': 'support:stop'}]]}
 
 
 def start_support(message):
     chat_id = message['chat']['id']
     user = message.get('from') or {}
     user_id = user.get('id') or chat_id
+    lang = get_chat_lang(user_id)
     try:
         row = support_get(user_id)
         if row.get('blocked'):
-            send_text(chat_id, SUPPORT_BLOCKED_TEXT)
+            send_text(chat_id, tx('blocked', lang))
             return
         support_set(user_id, active=True, username=who_is(user))
     except Exception as e:
         print('start_support failed:', e)
-        send_text(chat_id, SUPPORT_ERROR_TEXT)
+        send_text(chat_id, tx('error', lang))
         return
-    send_text(chat_id, SUPPORT_PROMPT_TEXT, reply_markup=support_stop_keyboard())
+    send_text(chat_id, tx('prompt', lang), reply_markup=support_stop_keyboard(lang))
 
 
 def forward_to_support(message):
@@ -537,9 +619,10 @@ def forward_to_support(message):
     if row.get('blocked') or not row.get('active'):
         return  # обычная болтовня с ботом или заблокированный — игнорируем
 
+    lang = get_chat_lang(user_id)
     text = message.get('text')
     if not text:
-        send_text(chat_id, SUPPORT_ONLY_TEXT)
+        send_text(chat_id, tx('only_text', lang))
         return
     body = text if len(text) <= SUPPORT_MAX_LEN else text[:SUPPORT_MAX_LEN] + '…'
     resp = send_text(
@@ -548,10 +631,10 @@ def forward_to_support(message):
         reply_markup=block_keyboard(user_id),
     )
     if resp.ok:
-        send_text(chat_id, SUPPORT_SENT_TEXT)
+        send_text(chat_id, tx('sent', lang))
     else:
         print('forward_to_support: send failed:', resp.text)
-        send_text(chat_id, SUPPORT_ERROR_TEXT)
+        send_text(chat_id, tx('error', lang))
 
 
 def handle_support_reply(message):
@@ -564,7 +647,7 @@ def handle_support_reply(message):
     if not m or not text:
         return
     user_id = int(m.group(1))
-    resp = send_text(user_id, SUPPORT_REPLY_HEADER + text)
+    resp = send_text(user_id, tx('reply_header', get_chat_lang(user_id)) + text)
     if resp.ok:
         # галочка-реакция на ответ: доставлено (если реакции недоступны — не страшно)
         requests.post(f'{API_URL}/setMessageReaction', json={
@@ -591,7 +674,7 @@ def handle_support_callback(callback):
         requests.post(f'{API_URL}/editMessageText', json={
             'chat_id': chat_id,
             'message_id': message.get('message_id'),
-            'text': SUPPORT_STOPPED_TEXT,
+            'text': tx('stopped', get_chat_lang(user_id)),
         })
         return
 
@@ -627,8 +710,13 @@ def handle_update(update):
             return
         if chat.get('type', 'private') == 'private':
             register_user((message.get('from') or {}).get('id') or chat.get('id'))
+        uid = (message.get('from') or {}).get('id') or chat.get('id')
         if is_help_command(text):
-            send_language_choice(message['chat']['id'])
+            lang = get_chat_lang(uid) if chat.get('type', 'private') == 'private' else None
+            if lang:
+                send_help(message['chat']['id'], lang)
+            else:
+                send_language_choice(message['chat']['id'])
         elif is_start_command(text):
             if chat.get('type', 'private') == 'private':
                 send_chat_language_prompt(chat['id'])
@@ -637,9 +725,11 @@ def handle_update(update):
                 start_support(message)
         elif is_reset_command(text):
             user_id = (message.get('from') or {}).get('id') or message['chat']['id']
+            lang = get_chat_lang(user_id)
             ok = reset_user_settings(user_id)
-            send_text(message['chat']['id'], RESET_OK_TEXT if ok else RESET_FAIL_TEXT)
+            send_text(message['chat']['id'], tx('reset_ok' if ok else 'reset_fail', lang))
             if ok and chat.get('type', 'private') == 'private':
+                set_chat_lang(user_id, None)
                 send_chat_language_prompt(chat['id'])  # язык чата тоже сброшен — спрашиваем заново
         elif not text.startswith('/') and chat.get('type', 'private') == 'private':
             forward_to_support(message)  # сработает только если человек в режиме обращения (/message)
@@ -655,10 +745,12 @@ def handle_update(update):
         elif data.startswith('chatlang:'):
             lang = data.split(':', 1)[1]
             if lang in GUIDE_TEXT:
+                set_chat_lang((callback.get('from') or {}).get('id'), lang)
                 edit_to_guide(callback['message']['chat']['id'], callback['message']['message_id'], lang)
         elif data.startswith('help:'):
             lang = data.split(':', 1)[1]
             if lang in HELP_TEXT:
+                set_chat_lang((callback.get('from') or {}).get('id'), lang)
                 edit_to_help_text(
                     callback['message']['chat']['id'],
                     callback['message']['message_id'],
