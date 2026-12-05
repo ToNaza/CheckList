@@ -114,6 +114,43 @@ LANGUAGES = [
     ('ua', 'UA'),
 ]
 
+# ----- первый запуск (/start): выбор языка чата -> сообщение заменяется короткой памяткой по командам -----
+GUIDE_TEXT = {
+    'ua': (
+        'Напишіть /help щоб отримати текстовий гайд по застосунку.\n'
+        'Напишіть /message щоб зв’язатись із підтримкою.\n'
+        'Напишіть /reset_setting щоб скинути налаштування в міні застосунку.'
+    ),
+    'en': (
+        'Send /help to get a text guide to the app.\n'
+        'Send /message to contact support.\n'
+        'Send /reset_setting to reset the settings in the mini app.'
+    ),
+}
+CHAT_LANG_PROMPT = 'Оберіть мову / Choose a language'
+CHAT_LANG_BUTTONS = [('ua', 'Українська'), ('en', 'English')]
+
+
+def chat_lang_keyboard():
+    return {'inline_keyboard': [[{'text': label, 'callback_data': f'chatlang:{code}'} for code, label in CHAT_LANG_BUTTONS]]}
+
+
+def send_chat_language_prompt(chat_id):
+    return requests.post(f'{API_URL}/sendMessage', json={
+        'chat_id': chat_id,
+        'text': CHAT_LANG_PROMPT,
+        'reply_markup': chat_lang_keyboard(),
+    })
+
+
+def edit_to_guide(chat_id, message_id, lang):
+    """Заменяет сообщение с выбором языка на памятку (без кнопок)."""
+    return requests.post(f'{API_URL}/editMessageText', json={
+        'chat_id': chat_id,
+        'message_id': message_id,
+        'text': GUIDE_TEXT[lang],
+    })
+
 
 def build_keyboard(active=None):
     """Кнопки EN | UA. У выбранного языка стоит галочка."""
@@ -168,6 +205,10 @@ def command_of(text):
 
 def is_help_command(text):
     return command_of(text) == '/help'
+
+
+def is_start_command(text):
+    return command_of(text) == '/start'
 
 
 def is_message_command(text):
@@ -588,6 +629,9 @@ def handle_update(update):
             register_user((message.get('from') or {}).get('id') or chat.get('id'))
         if is_help_command(text):
             send_language_choice(message['chat']['id'])
+        elif is_start_command(text):
+            if chat.get('type', 'private') == 'private':
+                send_chat_language_prompt(chat['id'])
         elif is_message_command(text):
             if chat.get('type', 'private') == 'private':
                 start_support(message)
@@ -595,6 +639,8 @@ def handle_update(update):
             user_id = (message.get('from') or {}).get('id') or message['chat']['id']
             ok = reset_user_settings(user_id)
             send_text(message['chat']['id'], RESET_OK_TEXT if ok else RESET_FAIL_TEXT)
+            if ok and chat.get('type', 'private') == 'private':
+                send_chat_language_prompt(chat['id'])  # язык чата тоже сброшен — спрашиваем заново
         elif not text.startswith('/') and chat.get('type', 'private') == 'private':
             forward_to_support(message)  # сработает только если человек в режиме обращения (/message)
         return
@@ -606,6 +652,10 @@ def handle_update(update):
             register_user((callback.get('from') or {}).get('id'))
         if data.startswith('support:'):
             handle_support_callback(callback)
+        elif data.startswith('chatlang:'):
+            lang = data.split(':', 1)[1]
+            if lang in GUIDE_TEXT:
+                edit_to_guide(callback['message']['chat']['id'], callback['message']['message_id'], lang)
         elif data.startswith('help:'):
             lang = data.split(':', 1)[1]
             if lang in HELP_TEXT:
