@@ -815,11 +815,12 @@ body.viewer-mode{
 
         .choice-row{
             display: flex;
+            flex-wrap: wrap;
             gap: 10px;
         }
 
         .choice-btn{
-            flex: 1;
+            flex: 1 1 90px;
             padding: 10px 8px;
             border-radius: 8px;
             border: 1px solid rgb(58, 58, 58);

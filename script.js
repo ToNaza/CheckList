@@ -54,10 +54,11 @@ document.addEventListener('DOMContentLoaded', () => {
     return text;
   }
 
-  const sortLocale = () => (lang === 'ua' ? 'uk' : 'en');
+  const LOCALES = { en: 'en', ua: 'uk', be: 'be' };
+  const sortLocale = () => LOCALES[lang] || 'en';
 
   function applyLang() {
-    document.documentElement.lang = lang === 'ua' ? 'uk' : 'en';
+    document.documentElement.lang = LOCALES[lang] || 'en';
     document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
     document.querySelectorAll('[data-i18n-ph]').forEach((el) => { el.placeholder = t(el.dataset.i18nPh); });
     // тексты, которые зависят от состояния окна записи
