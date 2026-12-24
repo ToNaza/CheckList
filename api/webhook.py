@@ -64,19 +64,110 @@ TEXTS = {
         'en': 'Could not reset the settings. Please try again later.',
         'be': 'Не атрымалася скінуць налады. Паспрабуйце пазней.',
     },
+    # ----- створення запису з посилання -----
+    'draft_offer': {
+        'ua': 'Бачу посилання 🔗\n{url}\n\nСтворити з нього запис у вашому Wishlist?',
+        'en': 'I see a link 🔗\n{url}\n\nCreate a Wishlist record from it?',
+        'be': 'Бачу спасылку 🔗\n{url}\n\nСтварыць з яе запіс у вашым Wishlist?',
+    },
+    'draft_declined': {'ua': 'Добре, запис не створюю.', 'en': 'OK, I will not create a record.', 'be': 'Добра, запіс не ствараю.'},
+    'draft_cancelled': {'ua': 'Створення запису скасовано.', 'en': 'Record creation cancelled.', 'be': 'Стварэнне запісу скасавана.'},
+    'draft_ask_title': {
+        'ua': '1/5 · Як назвати запис? Напишіть коротку назву (до 50 символів).',
+        'en': '1/5 · What should the record be called? Send a short title (up to 50 characters).',
+        'be': '1/5 · Як назваць запіс? Напішыце кароткую назву (да 50 знакаў).',
+    },
+    'draft_ask_title_sug': {
+        'ua': '1/5 · Як назвати запис?\nНа сторінці знайшов назву:\n«{title}»\nВізьміть її кнопкою або напишіть свою (до 50 символів).',
+        'en': '1/5 · What should the record be called?\nI found this title on the page:\n“{title}”\nTap the button to use it or send your own (up to 50 characters).',
+        'be': '1/5 · Як назваць запіс?\nНа старонцы знайшоў назву:\n«{title}»\nВазьміце яе кнопкай або напішыце сваю (да 50 знакаў).',
+    },
+    'draft_title_long': {
+        'ua': 'Назва задовга ({n} символів), максимум 50. Скоротіть, будь ласка.',
+        'en': 'The title is too long ({n} characters), the maximum is 50. Please shorten it.',
+        'be': 'Назва задоўгая ({n} знакаў), максімум 50. Скараціце, калі ласка.',
+    },
+    'draft_ask_price': {
+        'ua': '2/5 · Яка ціна за одну штуку? Напишіть число.',
+        'en': '2/5 · What is the price per item? Send a number.',
+        'be': '2/5 · Якая цана за адну штуку? Напішыце лік.',
+    },
+    'draft_ask_price_sug': {
+        'ua': '2/5 · Яка ціна за одну штуку?\nНа сторінці знайшов ціну: {price}. Підтвердьте кнопкою або напишіть свою.',
+        'en': '2/5 · What is the price per item?\nI found a price on the page: {price}. Confirm with the button or send your own.',
+        'be': '2/5 · Якая цана за адну штуку?\nНа старонцы знайшоў цану: {price}. Пацвердзіце кнопкай або напішыце сваю.',
+    },
+    'draft_bad_number': {
+        'ua': 'Це не схоже на число. Напишіть, наприклад, 1299 або 49.90.',
+        'en': 'That does not look like a number. Send something like 1299 or 49.90.',
+        'be': 'Гэта не падобна на лік. Напішыце, напрыклад, 1299 або 49.90.',
+    },
+    'draft_ask_qty': {
+        'ua': '3/5 · Скільки штук? Напишіть ціле число.',
+        'en': '3/5 · How many do you want? Send a whole number.',
+        'be': '3/5 · Колькі штук? Напішыце цэлы лік.',
+    },
+    'draft_bad_qty': {
+        'ua': 'Потрібне ціле число від 1 до 999.',
+        'en': 'I need a whole number from 1 to 999.',
+        'be': 'Патрэбны цэлы лік ад 1 да 999.',
+    },
+    'draft_ask_group': {
+        'ua': '4/5 · Додати до групи? Оберіть наявну кнопкою, напишіть нову назву або натисніть «Без групи».',
+        'en': '4/5 · Add it to a group? Pick an existing one, send a new name, or tap “No group”.',
+        'be': '4/5 · Дадаць у групу? Абярыце існуючую кнопкай, напішыце новую назву або націсніце «Без групы».',
+    },
+    'draft_group_long': {
+        'ua': 'Назва групи задовга, максимум 50 символів.',
+        'en': 'The group name is too long, 50 characters max.',
+        'be': 'Назва групы задоўгая, максімум 50 знакаў.',
+    },
+    'draft_ask_photo': {
+        'ua': '5/5 · Надішліть фото для запису.',
+        'en': '5/5 · Send a photo for the record.',
+        'be': '5/5 · Адпраўце фота для запісу.',
+    },
+    'draft_not_photo': {
+        'ua': 'Це не фото. Надішліть зображення або натисніть «Без фото».',
+        'en': 'That is not a photo. Send an image or tap “No photo”.',
+        'be': 'Гэта не фота. Адпраўце відарыс або націсніце «Без фота».',
+    },
+    'draft_done': {
+        'ua': 'Готово ✅ Запис «{title}» додано.',
+        'en': 'Done ✅ The record “{title}” has been added.',
+        'be': 'Гатова ✅ Запіс «{title}» дададзены.',
+    },
+    'draft_done_photo_fail': {
+        'ua': 'Фото зберегти не вдалося — запис додано без нього.',
+        'en': 'Could not save the photo — the record was added without it.',
+        'be': 'Фота захаваць не атрымалася — запіс дададзены без яго.',
+    },
+    'btn_yes': {'ua': 'Так, створити', 'en': 'Yes, create', 'be': 'Так, стварыць'},
+    'btn_no': {'ua': 'Ні', 'en': 'No', 'be': 'Не'},
+    'btn_cancel': {'ua': 'Скасувати', 'en': 'Cancel', 'be': 'Скасаваць'},
+    'btn_skip': {'ua': 'Пропустити', 'en': 'Skip', 'be': 'Прапусціць'},
+    'btn_use_title': {'ua': 'Взяти цю назву', 'en': 'Use this title', 'be': 'Узяць гэтую назву'},
+    'btn_use_price': {'ua': 'Взяти {price}', 'en': 'Use {price}', 'be': 'Узяць {price}'},
+    'btn_no_group': {'ua': 'Без групи', 'en': 'No group', 'be': 'Без групы'},
+    'btn_photo_link': {'ua': 'Фото зі сторінки', 'en': 'Photo from the page', 'be': 'Фота са старонкі'},
+    'btn_no_photo': {'ua': 'Без фото', 'en': 'No photo', 'be': 'Без фота'},
+    'btn_open_app': {'ua': 'Відкрити Wishlist', 'en': 'Open Wishlist', 'be': 'Адкрыць Wishlist'},
 }
 
 
-def tx(name, lang=None):
-    """Текст на языке lang ('ua' / 'en'); если язык неизвестен — обе версии подряд."""
+def tx(name, lang=None, **kw):
+    """Текст на языке lang ('ua' / 'en' / 'be'); если язык неизвестен — обе версии подряд.
+    Подписи кнопок (btn_*) в этом случае склеиваются через « / ». {поля} подставляются из kw."""
     d = TEXTS[name]
     if lang in d:
-        return d[lang]
-    if name == 'stop_label':
-        return f"{d['ua']} / {d['en']}"
-    if name == 'reply_header':
-        return '💬 Підтримка / Support:\n\n'
-    return f"{d['ua']}\n{d['en']}"
+        out = d[lang]
+    elif name == 'stop_label' or name.startswith('btn_'):
+        out = f"{d['ua']} / {d['en']}"
+    elif name == 'reply_header':
+        out = '💬 Підтримка / Support:\n\n'
+    else:
+        out = f"{d['ua']}\n{d['en']}"
+    return out.format(**kw) if kw else out
 
 
 SUPPORT_PROMPT_TEXT = tx('prompt')
@@ -321,6 +412,10 @@ def is_help_command(text):
 
 def is_start_command(text):
     return command_of(text) == '/start'
+
+
+def is_cancel_command(text):
+    return command_of(text) == '/cancel'
 
 
 def is_message_command(text):
@@ -646,15 +741,15 @@ def forward_to_support(message):
         row = support_get(user_id)
     except Exception as e:
         print('forward_to_support: state lookup failed:', e)
-        return
+        return False
     if row.get('blocked') or not row.get('active'):
-        return  # обычная болтовня с ботом или заблокированный — игнорируем
+        return False  # обычная болтовня с ботом или заблокированный — игнорируем
 
     lang = get_chat_lang(user_id)
     text = message.get('text')
     if not text:
         send_text(chat_id, tx('only_text', lang))
-        return
+        return True
     body = text if len(text) <= SUPPORT_MAX_LEN else text[:SUPPORT_MAX_LEN] + '…'
     resp = send_text(
         SUPPORT_CHAT_ID,
@@ -666,6 +761,7 @@ def forward_to_support(message):
     else:
         print('forward_to_support: send failed:', resp.text)
         send_text(chat_id, tx('error', lang))
+    return True
 
 
 def handle_support_reply(message):
@@ -731,6 +827,485 @@ def handle_support_callback(callback):
     })
 
 
+# ============================================================
+# СТВОРЕННЯ ЗАПИСУ З ПОСИЛАННЯ: людина надсилає (або пересилає) боту посилання ->
+# бот пропонує створити запис і крок за кроком питає: назва, ціна, кількість, група, фото.
+# Стан розмови лежить у таблиці bot_drafts (на Vercel між запитами нічого не зберігається).
+# ============================================================
+APP_URL = (os.environ.get('APP_URL') or 'https://wishlistsite.vercel.app').rstrip('/')
+ITEMS_TABLE = 'wishlist_items'
+DRAFT_TABLE = 'bot_drafts'
+DRAFT_TTL_MIN = 60                 # скільки чекаємо відповіді, потім чернетка «згасає»
+PHOTO_BUCKET = 'wishlist-photos'   # той самий, що в api/upload.js
+MAX_IMAGE_BYTES = 5 * 1024 * 1024
+TITLE_MAX = 50
+GROUP_MAX = 50
+GROUP_BUTTONS = 8
+DRAFT_STEPS = ['title', 'price', 'qty', 'group', 'photo']
+
+URL_RE = re.compile(r'https?://[^\s<>"\']+', re.I)
+
+
+def find_url(message):
+    """Перше http(s)-посилання в повідомленні (текст, підпис до фото, прихована url-сутність) або None."""
+    for text_key, ent_key in (('text', 'entities'), ('caption', 'caption_entities')):
+        text = message.get(text_key) or ''
+        for ent in message.get(ent_key) or []:
+            if ent.get('type') == 'text_link' and re.match(r'https?://', ent.get('url') or '', re.I):
+                return ent['url']
+        m = URL_RE.search(text)
+        if m:
+            return m.group(0).rstrip('.,;:!?)]}»…')
+    return None
+
+
+def is_only_url(message):
+    text = (message.get('text') or '').strip()
+    return bool(text) and URL_RE.fullmatch(text) is not None
+
+
+def parse_price(text):
+    """'1299', '1 299,50', '49.90' -> число; иначе None."""
+    s = re.sub(r'[\s\u00a0]', '', text or '').replace(',', '.')
+    if not re.fullmatch(r'\d{1,9}(\.\d{1,2})?', s):
+        return None
+    return float(s)
+
+
+def parse_qty(text):
+    s = (text or '').strip()
+    m = re.fullmatch(r'(\d{1,3})\s*(шт\.?|pcs|pc|x|х)?', s, re.I)
+    if not m:
+        return None
+    n = int(m.group(1))
+    return n if 1 <= n <= 999 else None
+
+
+def fmt_num(n):
+    n = float(n)
+    return str(int(n)) if n == int(n) else f'{n:.2f}'
+
+
+# ----- сховище чернеток -----
+def draft_get(user_id):
+    """{'step', 'data'} або None (немає / згасла / база недоступна)."""
+    if not sb_enabled() or not user_id:
+        return None
+    try:
+        resp = requests.get(
+            f'{SUPABASE_URL}/rest/v1/{DRAFT_TABLE}',
+            params={'user_id': f'eq.{user_id}', 'select': '*'},
+            headers=_sb_headers(),
+        )
+        rows = resp.json() if resp.ok else []
+        if not rows:
+            return None
+        row = rows[0]
+        try:
+            updated = datetime.fromisoformat((row.get('updated_at') or '').replace('Z', '+00:00'))
+            if datetime.now(timezone.utc) - updated > timedelta(minutes=DRAFT_TTL_MIN):
+                draft_clear(user_id)
+                return None
+        except ValueError:
+            pass
+        return {'step': row.get('step'), 'data': row.get('data') or {}}
+    except Exception as e:
+        print('draft_get failed:', e)
+        return None
+
+
+def draft_set(user_id, step, data):
+    resp = requests.post(
+        f'{SUPABASE_URL}/rest/v1/{DRAFT_TABLE}',
+        params={'on_conflict': 'user_id'},
+        headers=_sb_headers({'Prefer': 'resolution=merge-duplicates', 'Content-Type': 'application/json'}),
+        json={'user_id': str(user_id), 'step': step, 'data': data,
+              'updated_at': datetime.now(timezone.utc).isoformat()},
+    )
+    if not resp.ok:
+        raise RuntimeError(f'draft_set failed: {resp.text}')
+
+
+def draft_clear(user_id):
+    if not sb_enabled() or not user_id:
+        return
+    try:
+        requests.delete(
+            f'{SUPABASE_URL}/rest/v1/{DRAFT_TABLE}',
+            params={'user_id': f'eq.{user_id}'},
+            headers=_sb_headers(),
+        )
+    except Exception as e:
+        print('draft_clear failed:', e)
+
+
+def clear_markup(chat_id, message_id):
+    """Прибирає кнопки зі старого повідомлення бота (щоб не тиснули застарілі)."""
+    if not message_id:
+        return
+    try:
+        requests.post(f'{API_URL}/editMessageReplyMarkup', json={
+            'chat_id': chat_id, 'message_id': message_id, 'reply_markup': {'inline_keyboard': []}})
+    except Exception as e:
+        print('clear_markup failed:', e)
+
+
+def _btn(text, data):
+    return {'text': text, 'callback_data': data}
+
+
+def fetch_link_info(url):
+    """Назва / ціна / картинка зі сторінки через наш /api/price. Будь-яка помилка -> порожній словник."""
+    try:
+        resp = requests.get(f'{APP_URL}/api/price', params={'url': url}, timeout=12)
+        info = resp.json() if resp.ok else {}
+        return info if isinstance(info, dict) else {}
+    except Exception as e:
+        print('fetch_link_info failed:', e)
+        return {}
+
+
+def user_items(user_id):
+    resp = requests.get(
+        f'{SUPABASE_URL}/rest/v1/{ITEMS_TABLE}',
+        params={'user_id': f'eq.{user_id}', 'select': 'group_name,sort_order'},
+        headers=_sb_headers(),
+    )
+    if not resp.ok:
+        raise RuntimeError(f'items lookup failed: {resp.text}')
+    return resp.json()
+
+
+def group_names(rows):
+    seen = []
+    for r in rows:
+        g = (r.get('group_name') or '').strip()
+        if g and g not in seen:
+            seen.append(g)
+    return seen
+
+
+def sort_order_for_new(rows, group):
+    """Те саме правило, що в застосунку: нова запис — нагору списку, у наявну групу — на місце групи."""
+    orders = [int(r.get('sort_order') or 0) for r in rows]
+    if group:
+        members = [int(r.get('sort_order') or 0) for r in rows if (r.get('group_name') or '').strip() == group]
+        if members:
+            return min(members)
+    return (min(orders) - 1) if orders else 0
+
+
+# ----- кроки розмови -----
+def offer_link(chat_id, user_id, url):
+    lang = get_chat_lang(user_id)
+    shown = url if len(url) <= 300 else url[:300] + '…'
+    keyboard = {'inline_keyboard': [[_btn(tx('btn_yes', lang), 'draft:yes'), _btn(tx('btn_no', lang), 'draft:no')]]}
+    resp = send_text(chat_id, tx('draft_offer', lang, url=shown), reply_markup=keyboard)
+    mid = None
+    try:
+        mid = (resp.json().get('result') or {}).get('message_id')
+    except Exception:
+        pass
+    draft_set(user_id, 'offer', {'url': url, 'mid': mid})
+
+
+def prompt_step(chat_id, user_id, step, data, lang):
+    """Надсилає запитання поточного кроку, запам'ятовує id повідомлення (щоб прибрати кнопки пізніше)."""
+    rows = [[]]
+    cancel = _btn(tx('btn_cancel', lang), 'draft:cancel')
+    if step == 'title':
+        if data.get('s_title'):
+            text = tx('draft_ask_title_sug', lang, title=data['s_title'])
+            rows = [[_btn(tx('btn_use_title', lang), 'draft:title')]]
+        else:
+            text = tx('draft_ask_title', lang)
+    elif step == 'price':
+        if data.get('s_price'):
+            text = tx('draft_ask_price_sug', lang, price=fmt_num(data['s_price']))
+            rows = [[_btn(tx('btn_use_price', lang, price=fmt_num(data['s_price'])), 'draft:price')]]
+        else:
+            text = tx('draft_ask_price', lang)
+        rows[0].append(_btn(tx('btn_skip', lang), 'draft:skip'))
+    elif step == 'qty':
+        text = tx('draft_ask_qty', lang)
+        rows = [[_btn(tx('btn_skip', lang) + ' (1)', 'draft:skip')]]
+    elif step == 'group':
+        text = tx('draft_ask_group', lang)
+        rows = [[_btn(g, f'draft:g:{i}')] for i, g in enumerate(data.get('groups') or [])]
+        rows.append([_btn(tx('btn_no_group', lang), 'draft:skip')])
+    else:  # photo
+        text = tx('draft_ask_photo', lang)
+        rows = [[]]
+        if data.get('s_image'):
+            rows[0].append(_btn(tx('btn_photo_link', lang), 'draft:photolink'))
+        rows[0].append(_btn(tx('btn_no_photo', lang), 'draft:skip'))
+    rows = [r for r in rows if r]
+    rows.append([cancel])
+    resp = send_text(chat_id, text, reply_markup={'inline_keyboard': rows})
+    try:
+        data['mid'] = (resp.json().get('result') or {}).get('message_id')
+    except Exception:
+        data['mid'] = None
+    draft_set(user_id, step, data)
+
+
+def go_to_step(chat_id, user_id, step, data, lang):
+    if step == 'group':
+        try:
+            data['groups'] = group_names(user_items(user_id))[:GROUP_BUTTONS]
+        except Exception as e:
+            print('group lookup failed:', e)
+            data['groups'] = []
+    prompt_step(chat_id, user_id, step, data, lang)
+
+
+def next_step(step):
+    i = DRAFT_STEPS.index(step)
+    return DRAFT_STEPS[i + 1] if i + 1 < len(DRAFT_STEPS) else None
+
+
+def advance(chat_id, user_id, step, data, lang):
+    """Записує, що поточний крок пройдено, і переходить до наступного (або зберігає запис)."""
+    nxt = next_step(step)
+    if nxt is None:
+        finish_draft(chat_id, user_id, data, lang)
+    else:
+        go_to_step(chat_id, user_id, nxt, data, lang)
+
+
+def download_telegram_photo(file_id):
+    info = requests.post(f'{API_URL}/getFile', json={'file_id': file_id})
+    if not info.ok:
+        raise RuntimeError(f'getFile failed: {info.text}')
+    path = (info.json().get('result') or {}).get('file_path')
+    if not path:
+        raise RuntimeError('no file_path')
+    resp = requests.get(f'https://api.telegram.org/file/bot{BOT_TOKEN}/{path}', timeout=20)
+    if not resp.ok:
+        raise RuntimeError('photo download failed')
+    return resp.content, 'image/jpeg'
+
+
+def download_image_url(url):
+    resp = requests.get(url, timeout=15, headers={'User-Agent': 'Mozilla/5.0 (compatible; WishlistBot)'})
+    if not resp.ok:
+        raise RuntimeError('image download failed')
+    ctype = (resp.headers.get('Content-Type') or '').split(';')[0].strip().lower()
+    if not ctype.startswith('image/') or 'svg' in ctype:
+        raise RuntimeError(f'not a usable image: {ctype}')
+    if len(resp.content) > MAX_IMAGE_BYTES:
+        raise RuntimeError('image too large')
+    return resp.content, ctype
+
+
+def upload_photo(user_id, item_id, content, ctype):
+    ext = {'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif'}.get(ctype, 'jpg')
+    path = f'{user_id}/{item_id}.{ext}'
+    resp = requests.post(
+        f'{SUPABASE_URL}/storage/v1/object/{PHOTO_BUCKET}/{path}',
+        headers=_sb_headers({'Content-Type': ctype, 'x-upsert': 'true'}),
+        data=content,
+    )
+    if not resp.ok:
+        raise RuntimeError(f'upload failed: {resp.text}')
+    return f'{SUPABASE_URL}/storage/v1/object/public/{PHOTO_BUCKET}/{path}'
+
+
+def finish_draft(chat_id, user_id, data, lang):
+    """Створює запис у wishlist_items (так само, як це робить застосунок) і прощається."""
+    try:
+        rows = user_items(user_id)
+        group = data.get('group') or None
+        price = float(data.get('price') or 0)
+        is_auto = bool(data.get('price_auto'))
+        resp = requests.post(
+            f'{SUPABASE_URL}/rest/v1/{ITEMS_TABLE}',
+            headers=_sb_headers({'Content-Type': 'application/json', 'Prefer': 'return=representation'}),
+            json={
+                'user_id': str(user_id),
+                'title': data['title'],
+                'price': price,
+                'quantity': int(data.get('qty') or 1),
+                'link': data.get('url') or '',
+                'photo_url': None,
+                'group_name': group,
+                'sort_order': sort_order_for_new(rows, group),
+                'price_auto': is_auto,
+                'price_checked_at': datetime.now(timezone.utc).isoformat() if is_auto else None,
+            },
+        )
+        if not resp.ok:
+            raise RuntimeError(f'insert failed: {resp.text}')
+        created = resp.json()
+        item_id = created[0]['id'] if isinstance(created, list) and created else None
+    except Exception as e:
+        print('finish_draft failed:', e)
+        draft_clear(user_id)
+        send_text(chat_id, tx('error', lang))
+        return
+
+    text = tx('draft_done', lang, title=data['title'])
+    photo = data.get('photo')
+    if photo and item_id is not None:
+        try:
+            content, ctype = download_telegram_photo(photo['tg']) if 'tg' in photo else download_image_url(photo['url'])
+            url = upload_photo(user_id, item_id, content, ctype)
+            patch = requests.patch(
+                f'{SUPABASE_URL}/rest/v1/{ITEMS_TABLE}',
+                params={'id': f'eq.{item_id}'},
+                headers=_sb_headers({'Content-Type': 'application/json'}),
+                json={'photo_url': url},
+            )
+            if not patch.ok:
+                raise RuntimeError(f'photo_url update failed: {patch.text}')
+        except Exception as e:
+            print('draft photo failed:', e)
+            text += '\n' + tx('draft_done_photo_fail', lang)
+    draft_clear(user_id)
+    send_text(chat_id, text, reply_markup={'inline_keyboard': [[
+        {'text': tx('btn_open_app', lang), 'web_app': {'url': APP_URL}}]]})
+
+
+def cancel_draft(chat_id, user_id, draft=None, notify=True):
+    draft = draft if draft is not None else draft_get(user_id)
+    if not draft:
+        return False
+    clear_markup(chat_id, (draft['data'] or {}).get('mid'))
+    draft_clear(user_id)
+    if notify:
+        send_text(chat_id, tx('draft_cancelled', get_chat_lang(user_id)))
+    return True
+
+
+def handle_draft_message(message, draft, lang):
+    """Відповідь людини (текст або фото) на поточне запитання. True — повідомлення використано."""
+    chat_id = message['chat']['id']
+    user_id = (message.get('from') or {}).get('id') or chat_id
+    step, data = draft['step'], draft['data']
+    text = (message.get('text') or '').strip()
+    if step == 'offer':
+        return False  # чекаємо кнопку; звичайний текст — не відповідь
+    if step == 'photo':
+        photos = message.get('photo')
+        if not photos:
+            send_text(chat_id, tx('draft_not_photo', lang))
+            return True
+        data['photo'] = {'tg': photos[-1]['file_id']}
+    elif not text:
+        return False
+    elif step == 'title':
+        if len(text) > TITLE_MAX:
+            send_text(chat_id, tx('draft_title_long', lang, n=len(text)))
+            return True
+        data['title'] = text
+    elif step == 'price':
+        value = parse_price(text)
+        if value is None:
+            send_text(chat_id, tx('draft_bad_number', lang))
+            return True
+        data['price'] = value
+        data['price_auto'] = False
+    elif step == 'qty':
+        n = parse_qty(text)
+        if n is None:
+            send_text(chat_id, tx('draft_bad_qty', lang))
+            return True
+        data['qty'] = n
+    elif step == 'group':
+        if len(text) > GROUP_MAX:
+            send_text(chat_id, tx('draft_group_long', lang))
+            return True
+        data['group'] = text
+    clear_markup(chat_id, data.get('mid'))
+    advance(chat_id, user_id, step, data, lang)
+    return True
+
+
+def handle_draft_callback(callback):
+    message = callback.get('message') or {}
+    chat_id = (message.get('chat') or {}).get('id')
+    user_id = (callback.get('from') or {}).get('id') or chat_id
+    action = (callback.get('data') or '').split(':', 1)[1] if ':' in (callback.get('data') or '') else ''
+    draft = draft_get(user_id)
+    lang = get_chat_lang(user_id)
+    # застаріла кнопка (чернетки вже немає або це не останнє повідомлення бота)
+    if not draft or (draft['data'] or {}).get('mid') != message.get('message_id'):
+        clear_markup(chat_id, message.get('message_id'))
+        return
+    step, data = draft['step'], draft['data']
+
+    if action == 'cancel':
+        cancel_draft(chat_id, user_id, draft)
+        return
+    clear_markup(chat_id, message.get('message_id'))
+
+    if step == 'offer':
+        if action == 'no':
+            draft_clear(user_id)
+            send_text(chat_id, tx('draft_declined', lang))
+        elif action == 'yes':
+            info = fetch_link_info(data['url'])
+            new = {'url': data['url']}
+            title = (info.get('title') or '').strip()
+            if title:
+                new['s_title'] = title if len(title) <= TITLE_MAX else title[:TITLE_MAX - 1].rstrip() + '…'
+            try:
+                if info.get('price') and float(info['price']) > 0:
+                    new['s_price'] = float(info['price'])
+            except (TypeError, ValueError):
+                pass
+            if info.get('image'):
+                new['s_image'] = info['image']
+            go_to_step(chat_id, user_id, 'title', new, lang)
+        return
+
+    if step == 'title' and action == 'title' and data.get('s_title'):
+        data['title'] = data['s_title']
+    elif step == 'price' and action == 'price' and data.get('s_price'):
+        data['price'], data['price_auto'] = data['s_price'], True
+    elif step == 'price' and action == 'skip':
+        data['price'], data['price_auto'] = 0, False
+    elif step == 'qty' and action == 'skip':
+        data['qty'] = 1
+    elif step == 'group' and action == 'skip':
+        data['group'] = None
+    elif step == 'group' and action.startswith('g:') and action[2:].isdigit():
+        idx = int(action[2:])
+        groups = data.get('groups') or []
+        if idx >= len(groups):
+            return
+        data['group'] = groups[idx]
+    elif step == 'photo' and action == 'photolink' and data.get('s_image'):
+        data['photo'] = {'url': data['s_image']}
+    elif step == 'photo' and action == 'skip':
+        data['photo'] = None
+    else:
+        return
+    advance(chat_id, user_id, step, data, lang)
+
+
+def handle_private_message(message, uid):
+    """Звичайне (не команда) повідомлення в особистому чаті:
+    1) відповідь на крок створення запису; 2) звернення до підтримки; 3) посилання -> пропозиція створити запис."""
+    chat_id = message['chat']['id']
+    draft = draft_get(uid)
+    lang = get_chat_lang(uid) if (draft or find_url(message)) else None
+    if draft:
+        if is_only_url(message):
+            clear_markup(chat_id, (draft['data'] or {}).get('mid'))   # нове посилання замість старої чернетки
+        elif handle_draft_message(message, draft, lang):
+            return
+    if forward_to_support(message):  # спрацює лише якщо людина в режимі звернення (/message)
+        return
+    url = find_url(message)
+    if url and sb_enabled():
+        try:
+            offer_link(chat_id, uid, url)
+        except Exception as e:
+            print('offer_link failed:', e)
+            send_text(chat_id, tx('error', lang))
+
+
 def handle_update(update):
     message = update.get('message')
     if message:
@@ -751,19 +1326,25 @@ def handle_update(update):
         elif is_start_command(text):
             if chat.get('type', 'private') == 'private':
                 send_chat_language_prompt(chat['id'])
+        elif is_cancel_command(text):
+            if chat.get('type', 'private') == 'private':
+                cancel_draft(chat['id'], uid)
         elif is_message_command(text):
             if chat.get('type', 'private') == 'private':
+                cancel_draft(chat['id'], uid, notify=False)
                 start_support(message)
         elif is_reset_command(text):
             user_id = (message.get('from') or {}).get('id') or message['chat']['id']
             lang = get_chat_lang(user_id)
             ok = reset_user_settings(user_id)
+            if chat.get('type', 'private') == 'private':
+                cancel_draft(chat['id'], user_id, notify=False)
             send_text(message['chat']['id'], tx('reset_ok' if ok else 'reset_fail', lang))
             if ok and chat.get('type', 'private') == 'private':
                 set_chat_lang(user_id, None)
                 send_chat_language_prompt(chat['id'])  # язык чата тоже сброшен — спрашиваем заново
         elif not text.startswith('/') and chat.get('type', 'private') == 'private':
-            forward_to_support(message)  # сработает только если человек в режиме обращения (/message)
+            handle_private_message(message, uid)
         return
 
     callback = update.get('callback_query')
@@ -773,6 +1354,8 @@ def handle_update(update):
             register_user((callback.get('from') or {}).get('id'))
         if data.startswith('support:'):
             handle_support_callback(callback)
+        elif data.startswith('draft:'):
+            handle_draft_callback(callback)
         elif data.startswith('chatlang:'):
             lang = data.split(':', 1)[1]
             if lang in GUIDE_TEXT:
