@@ -138,6 +138,8 @@ document.addEventListener('DOMContentLoaded', () => {
     fileInput.value = '';
     cropImage.src = '';
     photoChanged = false;
+    autoPhoto = false;
+    photoReq++;                       // отменяет загрузку фото, которая ещё идёт
     cropperContainer.classList.add('hidden');
     if (existingPhotoPreview) existingPhotoPreview.classList.add('hidden');
     uploadPlaceholder.classList.remove('hidden');
@@ -232,6 +234,9 @@ document.addEventListener('DOMContentLoaded', () => {
   let priceReq = 0;           // номер последнего запроса, чтобы старый ответ не затёрт новый
   let autoPrice = null;       // цена, которую подтянули по ссылке (null — цена вписана вручную)
   let autoLink = '';          // ссылка, с которой эта цена подтянута
+  let autoPhoto = false;      // фото сейчас стоит из ссылки (пользователь его не выбирал сам)
+  let autoPhotoLink = '';     // ссылка, с которой пробовали взять фото (одну и ту же дважды не пробуем)
+  let photoReq = 0;
 
   function setPriceStatus(text) {
     if (priceStatus) priceStatus.textContent = text || '';
@@ -244,6 +249,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // При редактировании «автоцена» сохраняется, пока не изменили ни цену, ни ссылку
     autoPrice = item && item.price_auto ? Number(item.price) : null;
     autoLink = item && item.price_auto ? (item.link || '') : '';
+    autoPhotoLink = '';
   }
 
   numberInput.addEventListener('input', () => { priceTouched = true; setPriceStatus(''); updateTotalHint(); });
@@ -264,23 +270,71 @@ document.addEventListener('DOMContentLoaded', () => {
       : '';
   }
 
+  // Можно ли сейчас подставить фото из ссылки: своё не выбрано и нет сохранённого
+  // (фото, подставленное с прежней ссылки, заменить можно)
+  function canAutoPhoto(link, ignoreTried = false) {
+    if (!ignoreTried && link === autoPhotoLink) return false;
+    if (autoPhoto) return true;
+    return !photoChanged && !editingPhotoUrl && !cropper;
+  }
+
+  function showInCropper(dataUrl) {
+    cropImage.src = dataUrl;
+    uploadPlaceholder.classList.add('hidden');
+    if (existingPhotoPreview) existingPhotoPreview.classList.add('hidden');
+    cropperContainer.classList.remove('hidden');
+    photoChanged = true;
+    if (cropper) cropper.destroy();
+    cropper = new Cropper(cropImage, {
+      aspectRatio: 1,
+      viewMode: 1,
+      autoCropArea: 1,
+      responsive: true
+    });
+  }
+
+  // Пытаемся взять фото по ссылке. Любая неудача — молча: человек просто добавит фото сам.
+  async function tryPhotoFromLink(imageUrl, link) {
+    const myPhoto = ++photoReq;
+    try {
+      const res = await fetch('/api/image?url=' + encodeURIComponent(imageUrl) + '&ref=' + encodeURIComponent(link));
+      if (!res.ok) return;
+      const blob = await res.blob();
+      if (!blob.type.startsWith('image/')) return;
+      const dataUrl = await blobToBase64(blob);
+      if (myPhoto !== photoReq || !canAutoPhoto(link, true) || linkInput.value.trim() !== link) return;
+      showInCropper(dataUrl);
+      autoPhoto = true;
+      showToast(t('photoFilled'), 3000);
+    } catch (e) { /* нет сети / картинка недоступна */ }
+  }
+
   async function fetchPriceFromLink() {
     const link = linkInput.value.trim();
     const myReq = ++priceReq;
-    setPriceStatus('');
-    if (!/^https?:\/\//i.test(link)) return;
-    if (priceTouched) return;
-    // Цена уже есть и вписана вручную — не трогаем. Цену, подтянутую с прежней ссылки, можно обновить.
-    if (Number(numberInput.value) > 0 && autoPrice === null) return;
-    if (autoPrice !== null && link === autoLink) return; // та же ссылка — цена уже оттуда
+    if (!/^https?:\/\//i.test(link)) { setPriceStatus(''); return; }
+    // Цена: вписанную вручную не трогаем; подтянутую с прежней ссылки можно обновить.
+    const wantPrice = !priceTouched
+      && !(Number(numberInput.value) > 0 && autoPrice === null)
+      && !(autoPrice !== null && link === autoLink);
+    const wantPhoto = canAutoPhoto(link);
+    // Ничего не делаем — и не трогаем строку статуса: если она исчезнет, вёрстка прыгнет
+    // (например, при потере фокуса полем ссылки как раз в момент нажатия на «Undo»).
+    if (!wantPrice && !wantPhoto) return;
 
-    setPriceStatus(t('priceLooking'));
+    setPriceStatus(wantPrice ? t('priceLooking') : '');
     let data = null;
     try {
       const res = await fetch('/api/price?url=' + encodeURIComponent(link));
       data = await res.json();
     } catch (e) { /* сеть или функция недоступны — как будто цену не нашли */ }
     if (myReq !== priceReq) return;                            // ссылка уже сменилась
+
+    if (wantPhoto) {
+      autoPhotoLink = link;
+      if (data && data.image) tryPhotoFromLink(data.image, link);
+    }
+    if (!wantPrice) return;
     if (priceTouched) { setPriceStatus(''); return; }          // успел ввести сам
 
     if (data && data.price) {
@@ -417,19 +471,9 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!file) return;
     const reader = new FileReader();
     reader.onload = (event) => {
-      cropImage.src = event.target.result;
-      uploadPlaceholder.classList.add('hidden');
-      if (existingPhotoPreview) existingPhotoPreview.classList.add('hidden');
-      cropperContainer.classList.remove('hidden');
-      photoChanged = true;
-
-      if (cropper) cropper.destroy();
-      cropper = new Cropper(cropImage, {
-        aspectRatio: 1,
-        viewMode: 1,
-        autoCropArea: 1,
-        responsive: true
-      });
+      photoReq++;            // фото, которое ещё грузилось по ссылке, больше не нужно
+      showInCropper(event.target.result);
+      autoPhoto = false;     // это уже выбор самого человека
     };
     reader.readAsDataURL(file);
   });

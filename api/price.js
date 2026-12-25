@@ -120,6 +120,29 @@ export function extractPrice(html) {
   return { price: null, reason: 'no_price_found' };
 }
 
+function decodeEntities(str) {
+  const named = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+  return String(str)
+    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
+    .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(parseInt(d, 10)))
+    .replace(/&([a-z]+);/gi, (m, n) => (named[n.toLowerCase()] ?? m));
+}
+
+// Название и картинка товара со страницы (для бота: подсказка при создании записи из ссылки)
+export function extractMeta(html, baseUrl) {
+  const rawTitle = metaContent(html, 'og:title') || metaContent(html, 'twitter:title')
+    || /<title[^>]*>([\s\S]*?)<\/title>/i.exec(html)?.[1] || '';
+  const title = decodeEntities(rawTitle).replace(/\s+/g, ' ').trim().slice(0, 200) || null;
+  let image = metaContent(html, 'og:image') || metaContent(html, 'og:image:url') || metaContent(html, 'twitter:image');
+  if (image) {
+    try {
+      const u = new URL(decodeEntities(image), baseUrl);
+      image = (u.protocol === 'http:' || u.protocol === 'https:') ? u.href : null;
+    } catch { image = null; }
+  }
+  return { title, image: image || null };
+}
+
 function looksLikeBotWall(html) {
   return /challenge_passed|cf-browser-verification|just a moment|captcha|access denied/i.test(html.slice(0, 20000))
     && !/application\/ld\+json/i.test(html);
@@ -146,7 +169,7 @@ export default async function handler(req, res) {
 
     const html = (await r.text()).slice(0, MAX_BYTES);
     if (looksLikeBotWall(html)) return res.status(200).json({ price: null, reason: 'blocked' });
-    return res.status(200).json(extractPrice(html));
+    return res.status(200).json({ ...extractPrice(html), ...extractMeta(html, r.url || target.href) });
   } catch (err) {
     return res.status(200).json({ price: null, reason: err.name === 'AbortError' ? 'timeout' : 'fetch_failed' });
   } finally {

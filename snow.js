@@ -122,4 +122,8 @@
 
   if (document.body) init();
   else document.addEventListener('DOMContentLoaded', init);
+<<<<<<< HEAD
 })();
+=======
+})();
+>>>>>>> 27e153e (snow update)
