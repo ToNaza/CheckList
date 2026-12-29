@@ -225,6 +225,17 @@ document.addEventListener('DOMContentLoaded', () => {
     if (shareMode) return;
     if (viewerMode) { exitViewer(); return; } // в режиме просмотра на месте «+» стрелка назад
     if (plusHoldFired) return; // это было удержание, а не тап
+    // В обучении на шагах «удержите +» простой тап окно создания открывать не должен:
+    // иначе окно закрывает подсказку, а обучение «зависает». Подсказываем, что надо удерживать.
+    if (tourActive) {
+      const w = TOUR_STEPS[tourIndex].waitFor;
+      if (w === 'edit-on' || w === 'edit-off') {
+        showToast(t('tourHoldHint'), 3000);
+        tourTip.classList.remove('faded');
+        startTourTimer(tourIndex, false);
+        return;
+      }
+    }
     openModalForCreate();
   });
 
@@ -1463,6 +1474,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     closeGroupPicker();
     filterPanelEl.classList.toggle('hidden', !step.panel);
+    // шаги «удержите +»: если окно создания осталось открытым, закрываем — оно закрывает «+» и подсказку
+    if ((step.waitFor === 'edit-on' || step.waitFor === 'edit-off') && !modalOverlay.classList.contains('hidden')) closeModal();
 
     // если подсвечивать нечего (например, список скрыт фильтром), шаг становится справочным
     const missing = !!step.sel && tourEls(step).length === 0;

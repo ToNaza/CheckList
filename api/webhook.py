@@ -144,6 +144,12 @@ TEXTS = {
     },
     'btn_yes': {'ua': 'Так, створити', 'en': 'Yes, create', 'be': 'Так, стварыць'},
     'btn_no': {'ua': 'Ні', 'en': 'No', 'be': 'Не'},
+    'btn_yes_short': {'ua': 'Так', 'en': 'Yes', 'be': 'Так'},
+    'help_ask': {
+        'ua': 'Зв’язати вас із техпідтримкою?',
+        'en': 'Connect you with tech support?',
+        'be': 'Звязаць вас з тэхпадтрымкай?',
+    },
     'btn_cancel': {'ua': 'Скасувати', 'en': 'Cancel', 'be': 'Скасаваць'},
     'btn_skip': {'ua': 'Пропустити', 'en': 'Skip', 'be': 'Прапусціць'},
     'btn_use_title': {'ua': 'Взяти цю назву', 'en': 'Use this title', 'be': 'Узяць гэтую назву'},
@@ -204,86 +210,18 @@ NEWS_ERROR_TEXT = 'Не вдалося підготувати розсилку (
 RESET_OK_TEXT = tx('reset_ok')
 RESET_FAIL_TEXT = tx('reset_fail')
 
-HELP_TEXT = {
-    'en': """<b>Help</b>
-
-Welcome, you have opened the application guide.
-Let's start with the basics:
-• Creating an entry: To create an entry, tap the green plus icon in the bottom right corner. A window with a form will open, where you can fill in all the necessary details. Please note: price changes will only be visible once you open the entry.
-• Viewing an entry: Tap once on a created entry to open the link you added.
-• Editing an entry: Editing is done by switching modes. Hold down the plus button used to open the creation window to switch to edit mode; hold it down again to exit this mode. To edit entries, tap once on the desired entry to open the editing window.
-• Editing an entry (groups): Groups are used to organize items in one place. To create a group, tap the Group (optional) field when creating or editing an entry. If you have already created a group and want to add an entry to it, tap this field and select the desired one from the dropdown list.
-
-Other features of the mini-app:
-• Bottom panel: To the left of the plus button, you can see two values: gray and green. Green represents the total sum of all selected entries. Gray shows the total number of entries currently visible on your screen (depending on active filters).
-• Filters: You can choose what to display right now by tapping the icon in the top right corner, which opens three filter options:
-Block type: All, groups, or single items.
-Price range: Enter the minimum price in the first field and the maximum in the second.
-Classic sorting: By price or alphabetically (determining what appears first and last).
-• Dragging blocks: You can also rearrange all blocks however you like. Simply hold down the desired entry and drag it to where you want it to appear in the list.
-• Sharing the list: You also can share your wishlist with other people by tapping Share in the top left corner. You can exclude certain entries you don't want to share by tapping on them (or tap them a second time if you change your mind). After that, tap Share again to get the link.""",
-
-    'ua': """<b>Довідка</b>
-
-Вітаю, ви відкрили гайд із користування застосунком.
-Почнімо з бази:
-• Створення запису: Щоб створити запис, натисніть на зелений плюсик у правому нижньому куті — відкриється вікно з формою, де ви зможете заповнити всі потрібні дані. Але майте на увазі: зміни у ціні ви зможете помітити лише тоді, коли відкриєте свій запис.
-• Перегляд запису: Натисніть 1 раз на створений запис, аби відкрити посилання, яке ви додали.
-• Редагування запису: Редагування відбувається за допомогою перемикання режимів. Затисніть плюсик, яким відкривали вікно створення запису, й таким чином перейдіть у режим редагування. Аби вийти з нього, знову затисніть той самий плюсик. Щоб редагувати записи, натисніть 1 раз на потрібний — вам відкриється вікно редагування.
-• Редагування запису (групи): Групи потрібні, щоб зібрати товари в одному місці. Щоб створити групу, під час створення чи редагування запису натисніть на поле Group (optional). А якщо ви вже створили групу й бажаєте додати до неї запис, затисніть це поле й виберіть потрібну зі спадного списку.
-
-Інші можливості міні-застосунку:
-• Нижня панель: Лівіше від плюсика ви можете бачити два значення — сіре й зелене. Зелене — це загальна сума всіх вибраних записів. Сіре — це загальна кількість записів, які ви бачите на екрані (залежно від установлених фільтрів).
-• Фільтри: Ви можете вибрати, що саме відображати прямо зараз. Натисніть на віконце у правому верхньому куті, і вам відкриється вибір трьох фільтрів:
-Тип блоків: Усі, групи або поодинокі.
-Цінова категорія: у першому полі вказуєте від якої ціни, у другому — до якої.
-Класичне сортування: за ціною або за літерами (що буде стояти першим, а що — останнім).
-• Перетягування блоків: Ви також можете розставити всі блоки так, як вам зручно. Для цього всього лише потрібно затиснути потрібний запис і перетягнути його туди, де ви хочете його бачити у списку.
-• Поділитись списком: Ви також можете ділитись своїми побажаннями з іншими людьми — для цього натисніть Share у лівому верхньому куті. Ви можете прибрати деякі записи, якими не бажаєте ділитись, натиснувши на них (або повторно натиснувши на запис, якщо передумали). Після цього натисніть Share ще раз, щоб отримати посилання.""",
-
-    'be': """<b>Даведка</b>
-
-Вітаю, вы адкрылі гайд па карыстанні дадаткам.
-Пачнём з асновы:
-• Стварэнне запісу: Каб стварыць запіс, націсніце на зялёны плюсік у правым ніжнім куце — адкрыецца акно з формай, дзе вы зможаце запоўніць усе патрэбныя даныя. Але майце на ўвазе: змены ў цане вы зможаце заўважыць толькі тады, калі адкрыеце свой запіс.
-• Прагляд запісу: Націсніце 1 раз на створаны запіс, каб адкрыць спасылку, якую вы дадалі.
-• Рэдагаванне запісу: Рэдагаванне адбываецца з дапамогай пераключэння рэжымаў. Заціснеце плюсік, якім адкрывалі акно стварэння запісу, і такім чынам перайдзіце ў рэжым рэдагавання. Каб выйсці з яго, зноў заціснеце той жа плюсік. Каб рэдагаваць запісы, націсніце 1 раз на патрэбны — вам адкрыецца акно рэдагавання.
-• Рэдагаванне запісу (групы): Групы патрэбныя, каб сабраць тавары ў адным месцы. Каб стварыць групу, падчас стварэння ці рэдагавання запісу націсніце на поле «Група (неабавязкова)». А калі вы ўжо стварылі групу і жадаеце дадаць да яе запіс, заціснеце гэтае поле і абярыце патрэбную са спадарожнага спіса.
-
-Іншыя магчымасці міні-дадатку:
-• Ніжняя панэль: Левей ад плюсіка вы можаце бачыць два значэнні — шэрае і зялёнае. Зялёнае — гэта агульная сума ўсіх выбраных запісаў. Шэрае — гэта агульная колькасць запісаў, якія вы бачыце на экране (у залежнасці ад усталяваных фільтраў).
-• Фільтры: Вы можаце абраць, што менавіта паказваць прама зараз. Націсніце на акенца ў правым верхнім куце, і вам адкрыецца выбар трох фільтраў:
-Тып блокаў: Усе, групы або асобныя.
-Цэнавая катэгорыя: у першым полі ўказваеце ад якой цаны, у другім — да якой.
-Класічнае сартаванне: па цане або па літарах (што будзе стаяць першым, а што — апошнім).
-• Перацягванне блокаў: Вы таксама можаце расставіць усе блокі так, як вам зручна. Для гэтага ўсяго толькі трэба заціснуць патрэбны запіс і перацягнуць яго туды, дзе вы хочаце бачыць яго ў спісе.
-• Падзяліцца спісам: Вы таксама можаце дзяліцца сваімі пажаданнямі з іншымі людзьмі — для гэтага націсніце «Падзяліцца» ў левым верхнім куце. Вы можаце прыбраць некаторыя запісы, якімі не жадаеце дзяліцца, націснуўшы на іх (або паўторна націснуўшы на запіс, калі перадумалі). Пасля гэтага націсніце «Падзяліцца» яшчэ раз, каб атрымаць спасылку.""",
-}
-
-# Что бот пишет, пока язык ещё не выбран
-CHOOSE_LANGUAGE_TEXT = 'Choose a language / Оберіть мову / Абярыце мову'
-
-LANGUAGES = [
-    ('en', 'EN'),
-    ('ua', 'UA'),
-    ('be', 'BE'),
-]
-
 # ----- первый запуск (/start): выбор языка чата -> сообщение заменяется короткой памяткой по командам -----
 GUIDE_TEXT = {
     'ua': (
-        'Напишіть /help щоб отримати текстовий гайд по застосунку.\n'
-        'Напишіть /message щоб зв’язатись із підтримкою.\n'
+        'Напишіть /help щоб зв’язатись із підтримкою.\n'
         'Напишіть /reset_setting щоб скинути налаштування в міні застосунку.'
     ),
     'en': (
-        'Send /help to get a text guide to the app.\n'
-        'Send /message to contact support.\n'
+        'Send /help to contact support.\n'
         'Send /reset_setting to reset the settings in the mini app.'
     ),
     'be': (
-        'Напішыце /help, каб атрымаць тэкставы гайд па дадатку.\n'
-        'Напішыце /message, каб звязацца з падтрымкай.\n'
+        'Напішыце /help, каб звязацца з падтрымкай.\n'
         'Напішыце /reset_setting, каб скінуць налады ў міні-дадатку.'
     ),
 }
@@ -312,23 +250,6 @@ def edit_to_guide(chat_id, message_id, lang):
     })
 
 
-def build_keyboard(active=None):
-    """Кнопки EN | UA. У выбранного языка стоит галочка."""
-    buttons = []
-    for code, label in LANGUAGES:
-        text = f'✓ {label}' if code == active else label
-        buttons.append({'text': text, 'callback_data': f'help:{code}'})
-    return {'inline_keyboard': [buttons]}
-
-
-def send_language_choice(chat_id):
-    requests.post(f'{API_URL}/sendMessage', json={
-        'chat_id': chat_id,
-        'text': CHOOSE_LANGUAGE_TEXT,
-        'reply_markup': build_keyboard(),
-    })
-
-
 def get_chat_lang(user_id):
     """Язык чата пользователя ('ua' / 'en') или None, если ещё не выбран / база недоступна."""
     if not sb_enabled() or not user_id:
@@ -341,7 +262,7 @@ def get_chat_lang(user_id):
         )
         rows = resp.json() if resp.ok else []
         lang = rows[0].get('lang') if rows else None
-        return lang if lang in HELP_TEXT else None
+        return lang if lang in GUIDE_TEXT else None
     except Exception as e:
         print('get_chat_lang failed:', e)
         return None
@@ -363,37 +284,6 @@ def set_chat_lang(user_id, lang):
         print('set_chat_lang failed:', e)
 
 
-def send_help(chat_id, lang):
-    """Справка сразу на языке чата (без повторного выбора языка)."""
-    payload = {'chat_id': chat_id, 'text': HELP_TEXT[lang], 'parse_mode': 'HTML', 'disable_web_page_preview': True}
-    resp = requests.post(f'{API_URL}/sendMessage', json=payload)
-    if not resp.ok and 'parse entities' in resp.text:
-        payload.pop('parse_mode')
-        requests.post(f'{API_URL}/sendMessage', json=payload)
-
-
-def edit_to_help_text(chat_id, message_id, lang):
-    """Заменяет сообщение с выбором языка на текст справки (кнопки остаются — язык можно переключить)."""
-    payload = {
-        'chat_id': chat_id,
-        'message_id': message_id,
-        'text': HELP_TEXT[lang],
-        'parse_mode': 'HTML',
-        'disable_web_page_preview': True,
-        'reply_markup': build_keyboard(lang),
-    }
-    resp = requests.post(f'{API_URL}/editMessageText', json=payload)
-
-    # Если в тексте сломана HTML-разметка — отправляем тот же текст без разметки
-    if not resp.ok and 'parse entities' in resp.text:
-        payload.pop('parse_mode')
-        resp = requests.post(f'{API_URL}/editMessageText', json=payload)
-
-    # «message is not modified» (нажали уже выбранный язык) — это нормально
-    if not resp.ok and 'not modified' not in resp.text:
-        print('editMessageText failed:', resp.text)
-
-
 def answer_callback(callback_query_id):
     requests.post(f'{API_URL}/answerCallbackQuery', json={
         'callback_query_id': callback_query_id
@@ -404,6 +294,29 @@ def command_of(text):
     # '/help' и '/help@имя_бота' (так команда приходит в группах) -> '/help'
     first_word = text.strip().split()[0] if text and text.strip() else ''
     return first_word.split('@')[0]
+
+
+def ask_support(chat_id, user_id):
+    """/help: питаємо (мовою чату), чи з'єднати з підтримкою."""
+    lang = get_chat_lang(user_id)
+    keyboard = {'inline_keyboard': [[
+        {'text': tx('btn_yes_short', lang), 'callback_data': 'helpsupport:yes'},
+        {'text': tx('btn_no', lang), 'callback_data': 'helpsupport:no'},
+    ]]}
+    send_text(chat_id, tx('help_ask', lang), reply_markup=keyboard)
+
+
+def handle_help_callback(callback):
+    message = callback.get('message') or {}
+    chat = message.get('chat') or {}
+    user = callback.get('from') or {}
+    action = (callback.get('data') or '').split(':', 1)[-1]
+    if action == 'yes':
+        clear_markup(chat.get('id'), message.get('message_id'))
+        cancel_draft(chat['id'], user.get('id') or chat['id'], notify=False)
+        start_support({'chat': chat, 'from': user})
+    else:
+        requests.post(f'{API_URL}/deleteMessage', json={'chat_id': chat.get('id'), 'message_id': message.get('message_id')})
 
 
 def is_help_command(text):
@@ -1318,11 +1231,8 @@ def handle_update(update):
             register_user((message.get('from') or {}).get('id') or chat.get('id'))
         uid = (message.get('from') or {}).get('id') or chat.get('id')
         if is_help_command(text):
-            lang = get_chat_lang(uid) if chat.get('type', 'private') == 'private' else None
-            if lang:
-                send_help(message['chat']['id'], lang)
-            else:
-                send_language_choice(message['chat']['id'])
+            if chat.get('type', 'private') == 'private':
+                ask_support(chat['id'], uid)
         elif is_start_command(text):
             if chat.get('type', 'private') == 'private':
                 send_chat_language_prompt(chat['id'])
@@ -1361,15 +1271,9 @@ def handle_update(update):
             if lang in GUIDE_TEXT:
                 set_chat_lang((callback.get('from') or {}).get('id'), lang)
                 edit_to_guide(callback['message']['chat']['id'], callback['message']['message_id'], lang)
-        elif data.startswith('help:'):
-            lang = data.split(':', 1)[1]
-            if lang in HELP_TEXT:
-                set_chat_lang((callback.get('from') or {}).get('id'), lang)
-                edit_to_help_text(
-                    callback['message']['chat']['id'],
-                    callback['message']['message_id'],
-                    lang,
-                )
+        elif data.startswith('helpsupport:'):
+            if (callback.get('message') or {}).get('chat', {}).get('type', 'private') == 'private':
+                handle_help_callback(callback)
         answer_callback(callback['id'])
 
 
