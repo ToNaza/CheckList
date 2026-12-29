@@ -646,7 +646,7 @@ body.edit-mode{
     left: 50%;
     bottom: 90px;
     transform: translateX(-50%);
-    z-index: 60;
+    z-index: 110;   /* над затемненням обучения (100–102): підказки типу «утримуйте +» мають бути видні */
     max-width: 90%;
     padding: 8px 16px;
     border-radius: 12px;

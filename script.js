@@ -211,6 +211,10 @@ document.addEventListener('DOMContentLoaded', () => {
   plusBtn.addEventListener('pointerdown', () => {
     plusHoldFired = false;
     if (shareMode || viewerMode) return;
+    if (tourActive) {                      // удержание «+» в обучении — только на шагах про режим редактирования
+      const w = TOUR_STEPS[tourIndex].waitFor;
+      if (w !== 'edit-on' && w !== 'edit-off') return;
+    }
     clearTimeout(plusTimer);
     plusTimer = setTimeout(() => {
       plusHoldFired = true;
@@ -225,14 +229,17 @@ document.addEventListener('DOMContentLoaded', () => {
     if (shareMode) return;
     if (viewerMode) { exitViewer(); return; } // в режиме просмотра на месте «+» стрелка назад
     if (plusHoldFired) return; // это было удержание, а не тап
-    // В обучении на шагах «удержите +» простой тап окно создания открывать не должен:
-    // иначе окно закрывает подсказку, а обучение «зависает». Подсказываем, что надо удерживать.
+    // В обучении «+» работает только там, где это нужно шагу: на первом шаге тап открывает окно создания.
+    // На шагах «удержите +» простой тап — подсказка; на остальных (например, нижняя панель подсвечена
+    // целиком вместе с «+») кнопка просто неактивна, иначе откроется окно, из которого не выйти.
     if (tourActive) {
       const w = TOUR_STEPS[tourIndex].waitFor;
-      if (w === 'edit-on' || w === 'edit-off') {
-        showToast(t('tourHoldHint'), 3000);
-        tourTip.classList.remove('faded');
-        startTourTimer(tourIndex, false);
+      if (w !== 'create-open') {
+        if (w === 'edit-on' || w === 'edit-off') {
+          showToast(t('tourHoldHint'), 3000);
+          tourTip.classList.remove('faded');
+          startTourTimer(tourIndex, false);
+        }
         return;
       }
     }
