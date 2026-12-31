@@ -21,10 +21,28 @@ header{
     flex-shrink: 0;
     display: flex;
     padding: 10px;
+    position: relative;
+
+    #versionInfo{
+        position: absolute;
+        top: 40%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        margin: 0;
+        text-align: center;
+        color: white;
+        font-family: 'Jura';
+        font-size: 15px;
+        
+    }
+
+
 
     .filter-wrap{
         position: relative;
         margin-left: auto;
+
+
 
         .filter-btn{
             background-color: rgba(255, 255, 255, 0.096);
