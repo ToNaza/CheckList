@@ -1098,3 +1098,27 @@ body.viewer-mode{
     text-decoration: underline;
     cursor: pointer;
 }
+
+
+/* ===== Выбор нескольких записей (удержание карточки) ===== */
+body.select-mode{
+    header .share-btn{
+        background-color: rgba(255, 170, 0, 0.22);
+        border-color: rgba(255, 170, 0, 0.8);
+    }
+
+    .list .block_r.selected{
+        background-color: rgba(0, 231, 0, 0.16);
+        outline: 1.5px solid rgba(0, 231, 0, 0.75);
+        outline-offset: -1.5px;
+    }
+
+    .list .delete-btn{
+        display: none !important;
+    }
+
+    footer .fo .ostrov.trash{
+        --plus-rgb: 255, 70, 70;
+        --plus-filter: brightness(0) saturate(100%) invert(38%) sepia(95%) saturate(3500%) hue-rotate(338deg) brightness(105%) contrast(105%);
+    }
+}

@@ -123,6 +123,12 @@ document.addEventListener('DOMContentLoaded', () => {
   let lastDragEnd = 0;
   let sortable = null;
   let shareMode = false;
+  // Выбор нескольких записей: удержание карточки = выделить
+  const selected = new Set();        // id выделенных записей (строки)
+  let holdTimer = null;
+  let holdFired = false;             // последнее удержание уже выделило карточку — следующий click игнорируем
+  let holdStart = null;
+  const SELECT_HOLD_MS = 450;
   let shareToken = null;      // токен уже созданной ссылки (если есть)
   let viewerMode = false;
   const excluded = new Set(); // id записей, которыми не делимся
@@ -215,7 +221,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   plusBtn.addEventListener('pointerdown', () => {
     plusHoldFired = false;
-    if (shareMode || viewerMode) return;
+    if (shareMode || viewerMode || selected.size >= 2) return;
     if (tourActive) {                      // удержание «+» в обучении — только на шагах про режим редактирования
       const w = TOUR_STEPS[tourIndex].waitFor;
       if (w !== 'edit-on' && w !== 'edit-off') return;
@@ -232,6 +238,7 @@ document.addEventListener('DOMContentLoaded', () => {
   plusBtn.addEventListener('contextmenu', (e) => e.preventDefault());
   plusBtn.addEventListener('click', () => {
     if (shareMode) return;
+    if (selected.size >= 2) { deleteSelected(); return; } // вместо «+» — корзина
     if (viewerMode) { exitViewer(); return; } // в режиме просмотра на месте «+» стрелка назад
     if (plusHoldFired) return; // это было удержание, а не тап
     // В обучении «+» работает только там, где это нужно шагу: на первом шаге тап открывает окно создания.
@@ -738,9 +745,34 @@ document.addEventListener('DOMContentLoaded', () => {
       <button class="delete-btn"><img src="./media/trash_of.svg" draggable="false" /></button>
     `;
 
+    card.addEventListener('pointerdown', (e) => {
+      holdFired = false;
+      clearTimeout(holdTimer);
+      if (e.button > 0 || e.target.closest('.delete-btn')) return;
+      if (shareMode || viewerMode || tourActive || dragging) return;
+      holdStart = { x: e.clientX, y: e.clientY };
+      holdTimer = setTimeout(() => {
+        holdFired = true;
+        if (!selected.has(String(item.id))) toggleSelected([item], true);
+        else haptic('light');
+      }, SELECT_HOLD_MS);
+    });
+    card.addEventListener('pointermove', (e) => {
+      if (!holdTimer || !holdStart) return;
+      if (Math.abs(e.clientX - holdStart.x) > 8 || Math.abs(e.clientY - holdStart.y) > 8) clearTimeout(holdTimer);
+    });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => {
+      card.addEventListener(ev, () => clearTimeout(holdTimer));
+    });
+
     card.addEventListener('click', (e) => {
       if (e.target.closest('.delete-btn')) return;
+      if (holdFired) { holdFired = false; return; }   // это было удержание, а не тап
       if (Date.now() - lastDragEnd < 400) return; // клик сразу после перетаскивания игнорируем
+      if (selected.size > 0 && !shareMode && !viewerMode) {
+        toggleSelected([item]);
+        return;
+      }
       if (shareMode) {
         toggleExcluded([item]);
         return;
@@ -776,6 +808,7 @@ document.addEventListener('DOMContentLoaded', () => {
     `;
     header.addEventListener('click', () => {
       if (shareMode) toggleExcluded(groupItemsArr);
+      else if (selected.size > 0 && !viewerMode) toggleSelected(groupItemsArr);
     });
     block.appendChild(header);
 
@@ -855,6 +888,13 @@ document.addEventListener('DOMContentLoaded', () => {
     sumValueEl.textContent = shownSum.toLocaleString('ru-RU');
     if (itemCountEl) itemCountEl.textContent = `${shownCount}/${items.length}`;
 
+    // выделенное, что пропало (удалено / скрыто фильтром), снимаем
+    if (selected.size) {
+      const shownIds = new Set();
+      visibleUnits.forEach((u) => (u.type === 'group' ? u.shown : [u.item]).forEach((it) => shownIds.add(String(it.id))));
+      [...selected].forEach((id) => { if (!shownIds.has(id)) selected.delete(id); });
+    }
+    updateSelectionUI();
     applyShareMarks();
     fillIfShort();
 
@@ -877,6 +917,7 @@ document.addEventListener('DOMContentLoaded', () => {
     visibleUnits.slice(renderedCount, upTo).forEach(appendUnit);
     renderedCount = upTo;
     applyShareMarks();
+    applySelectMarks();
     return true;
   }
 
@@ -888,6 +929,65 @@ document.addEventListener('DOMContentLoaded', () => {
   listEl.addEventListener('scroll', () => {
     if (listEl.scrollTop + listEl.clientHeight >= listEl.scrollHeight - 400) renderMore();
   });
+
+  // ===== Выбор нескольких записей =====
+  function applySelectMarks() {
+    listEl.querySelectorAll('.block_r').forEach((card) => {
+      card.classList.toggle('selected', selected.has(card.dataset.id));
+    });
+  }
+
+  // Подписи и кнопки в режиме выбора: «Поділитись» → «Відпустити», «+» → корзина (от 2 записей),
+  // внизу — цена и количество только выделенного
+  function updateSelectionUI() {
+    const on = selected.size > 0;
+    document.body.classList.toggle('select-mode', on);
+    shareBtn.dataset.i18n = on ? 'release' : 'share';
+    shareBtn.textContent = t(shareBtn.dataset.i18n);
+
+    const trash = selected.size >= 2;
+    plusBtn.classList.toggle('trash', trash);
+    if (!viewerMode) plusImg.src = trash ? './media/trash_of.svg' : './media/plus.svg';
+
+    if (on) {
+      let sum = 0;
+      items.forEach((it) => { if (selected.has(String(it.id))) sum += priceOf(it); });
+      sumValueEl.textContent = sum.toLocaleString('ru-RU');
+      if (itemCountEl) itemCountEl.textContent = `${selected.size}/${items.length}`;
+    }
+    applySelectMarks();
+  }
+
+  function toggleSelected(list, forceOn) {
+    const ids = list.map((it) => String(it.id));
+    const allOn = ids.every((id) => selected.has(id));
+    const add = forceOn === true ? true : !allOn;
+    ids.forEach((id) => (add ? selected.add(id) : selected.delete(id)));
+    if (editMode && add) { editMode = false; document.body.classList.remove('edit-mode'); }
+    haptic(add ? 'medium' : 'light');
+    if (selected.size === 0) { renderList(); return; }  // вернуть обычные суммы и счётчик
+    updateSelectionUI();
+  }
+
+  function clearSelection() {
+    if (!selected.size) return;
+    selected.clear();
+    renderList();
+  }
+
+  async function deleteSelected() {
+    if (viewerMode || shareMode || tourActive || selected.size === 0) return;
+    const ids = [...selected];
+    if (!confirm(t('confirmDeleteMany', { n: ids.length }))) return;
+    const { error } = await sb.from(TABLE).delete().in('id', ids).eq('user_id', userId);
+    if (error) {
+      console.error(error);
+      alert(t('errDelete'));
+      return;
+    }
+    selected.clear();
+    await loadItems();
+  }
 
   // ===== Поделиться списком (снимок) =====
   // Помечаем исключённые записи и группы, у которых исключены все видимые записи
@@ -1065,6 +1165,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   shareBtn.addEventListener('click', () => {
+    if (selected.size > 0) { clearSelection(); return; }   // в режиме выбора кнопка «Відпустити»
     if (viewerMode || shareMode) return;   // в режиме выбора завершают кнопки панели
     enterShareMode();
   });
@@ -1081,6 +1182,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function enterViewer() {
+    selected.clear();
     viewerMode = true;
     document.body.classList.add('viewer-mode');
     viewerNote.classList.remove('hidden');
@@ -1092,6 +1194,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.body.classList.remove('viewer-mode');
     viewerNote.classList.add('hidden');
     plusImg.src = './media/plus.svg';
+    plusBtn.classList.remove('trash');
     await loadItems();
   }
 
@@ -1142,6 +1245,12 @@ document.addEventListener('DOMContentLoaded', () => {
   async function onSortEnd(evt) {
     dragging = false;
     lastDragEnd = Date.now();
+    clearTimeout(holdTimer);
+    holdFired = false;
+    const multi = selected.size > 0 && evt.item && evt.item.classList.contains('sortable-unit') &&
+      [...evt.item.querySelectorAll('.block_r'), ...(evt.item.classList.contains('block_r') ? [evt.item] : [])]
+        .some((c) => selected.has(c.dataset.id));
+    if (multi) { await onSortEndMulti(evt.item.dataset.unit); return; }
     if (evt.oldIndex === evt.newIndex) return;
     // На экране — переставленная первая порция; ещё не нарисованные блоки идут за ней как были
     const domKeys = [...listEl.children].map((el) => el.dataset.unit).filter(Boolean);
@@ -1150,6 +1259,31 @@ document.addEventListener('DOMContentLoaded', () => {
     const byKey = new Map(visibleUnits.map((u) => [u.key, u]));
     visibleUnits = visibleKeys.map((k) => byKey.get(k)).filter(Boolean);
     await saveOrder(visibleKeys);
+    tourNotify('dragged');
+  }
+
+  // Перетащили выделенную запись: все блоки с выделенными записями переезжают к ней, сохраняя свой порядок
+  async function onSortEndMulti(draggedKey) {
+    const domKeys = [...listEl.children].map((el) => el.dataset.unit).filter(Boolean);
+    const inDom = new Set(domKeys);
+    const keys = [...domKeys, ...visibleUnits.map((u) => u.key).filter((k) => !inDom.has(k))];
+    const byKey = new Map(visibleUnits.map((u) => [u.key, u]));
+    const hasSel = (u) => u && (u.type === 'group' ? u.shown : [u.item]).some((it) => selected.has(String(it.id)));
+    // порядок выделенных блоков — как был до перетаскивания
+    const before = visibleUnits.map((u) => u.key).filter((k) => hasSel(byKey.get(k)));
+    const rest = keys.filter((k) => !hasSel(byKey.get(k)) || k === draggedKey);
+    const at = rest.indexOf(draggedKey);
+    const others = before.filter((k) => k !== draggedKey);
+    // перед перетаскиваемым — те, что были перед ним; после — те, что были после
+    const idx = before.indexOf(draggedKey);
+    const head = before.slice(0, idx), tail = before.slice(idx + 1);
+    rest.splice(at, 1, ...head, draggedKey, ...tail);
+    void others;
+    const same = rest.length === visibleUnits.length && rest.every((k, i) => k === visibleUnits[i].key);
+    if (same) { renderList(); return; }
+    visibleUnits = rest.map((k) => byKey.get(k)).filter(Boolean);
+    await saveOrder(rest);
+    renderList();
     tourNotify('dragged');
   }
 

@@ -68,6 +68,8 @@ window.I18N = {
     errOrder: 'Could not save the order',
     errTitle: 'Please enter a description',
     errGeneric: 'Something went wrong. Please try again.',
+    release: 'Release',
+    confirmDeleteMany: 'Delete selected items ({n})?',
     confirmDelete: 'Delete this item?',
     errDelete: 'Could not delete',
 
@@ -168,6 +170,8 @@ window.I18N = {
     errOrder: 'Не вдалося зберегти порядок',
     errTitle: 'Введіть опис',
     errGeneric: 'Щось пішло не так. Спробуйте ще раз.',
+    release: 'Відпустити',
+    confirmDeleteMany: 'Видалити вибрані записи ({n})?',
     confirmDelete: 'Видалити цей елемент?',
     errDelete: 'Не вдалося видалити',
 
@@ -264,6 +268,8 @@ window.I18N = {
     errOrder: 'Не атрымалася захаваць парадак',
     errTitle: 'Увядзіце апісанне',
     errGeneric: 'Нешта пайшло не так. Паспрабуйце яшчэ раз.',
+    release: 'Адпусціць',
+    confirmDeleteMany: 'Выдаліць абраныя запісы ({n})?',
     confirmDelete: 'Выдаліць гэты элемент?',
     errDelete: 'Не атрымалася выдаліць',
 
