@@ -1247,9 +1247,12 @@ document.addEventListener('DOMContentLoaded', () => {
     lastDragEnd = Date.now();
     clearTimeout(holdTimer);
     holdFired = false;
-    const multi = selected.size > 0 && evt.item && evt.item.classList.contains('sortable-unit') &&
-      [...evt.item.querySelectorAll('.block_r'), ...(evt.item.classList.contains('block_r') ? [evt.item] : [])]
-        .some((c) => selected.has(c.dataset.id));
+    // Пока есть выделение, тянется всё выделенное; невыделенная карточка присоединяется к нему
+    const multi = selected.size > 0 && evt.item && evt.item.classList.contains('sortable-unit');
+    if (multi) {
+      const cards = [...evt.item.querySelectorAll('.block_r'), ...(evt.item.classList.contains('block_r') ? [evt.item] : [])];
+      if (!cards.some((c) => selected.has(c.dataset.id))) cards.forEach((c) => selected.add(c.dataset.id));
+    }
     if (multi) { await onSortEndMulti(evt.item.dataset.unit); return; }
     if (evt.oldIndex === evt.newIndex) return;
     // На экране — переставленная первая порция; ещё не нарисованные блоки идут за ней как были
