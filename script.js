@@ -41,12 +41,14 @@ document.addEventListener('DOMContentLoaded', () => {
   const SETTINGS_TABLE = 'user_settings';
   const LS_LANG = 'wl_lang';
   const LS_HIDE_TOUR = 'wl_hide_tour';
+  const LS_SEEN_GUIDE = 'wl_seen_guide';
   const lsGet = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const lsSet = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) { /* не критично */ } };
 
   const cachedLang = lsGet(LS_LANG);
   let lang = window.I18N?.[cachedLang] ? cachedLang : 'en';
-  let settings = { lang: window.I18N?.[cachedLang] ? cachedLang : null, hide_tour: lsGet(LS_HIDE_TOUR) === '1' };
+  let settings = { lang: window.I18N?.[cachedLang] ? cachedLang : null, hide_tour: lsGet(LS_HIDE_TOUR) === '1', seen_guide: Number(lsGet(LS_SEEN_GUIDE)) || 0 };
+  const GUIDE_VERSION = Number(window.guideVersion) || 0;   // из version.js
 
   function t(key, vars) {
     let text = window.I18N?.[lang]?.[key] ?? window.I18N?.en?.[key] ?? key;
@@ -103,7 +105,9 @@ document.addEventListener('DOMContentLoaded', () => {
   const priceMaxInput = document.getElementById('priceMax');
   const toastEl = document.getElementById('toast');
   const shareBtn = document.getElementById('sharebtn');
-  const shareHint = document.getElementById('shareHint');
+  const shareBar = document.getElementById('shareBar');
+  const shareSave = document.getElementById('shareSave');
+  const shareCopy = document.getElementById('shareCopy');
   const shareCancel = document.getElementById('shareCancel');
   const viewerNote = document.getElementById('viewerNote');
   const plusImg = document.getElementById('open');
@@ -119,6 +123,7 @@ document.addEventListener('DOMContentLoaded', () => {
   let lastDragEnd = 0;
   let sortable = null;
   let shareMode = false;
+  let shareToken = null;      // токен уже созданной ссылки (если есть)
   let viewerMode = false;
   const excluded = new Set(); // id записей, которыми не делимся
 
@@ -906,24 +911,47 @@ document.addEventListener('DOMContentLoaded', () => {
     applyShareMarks();
   }
 
-  function enterShareMode() {
+  // Подпись главной кнопки: «Создать» (ссылки ещё нет) или «Обновить» (ссылка уже есть, обновим ту же)
+  function setShareLabels(hasLink) {
+    shareSave.dataset.i18n = hasLink ? 'shareUpdate' : 'shareCreate';
+    shareSave.textContent = t(shareSave.dataset.i18n);
+    shareCopy.classList.toggle('hidden', !hasLink);
+  }
+
+  async function enterShareMode() {
     if (viewerMode || shareMode) return;
     if (editMode) { editMode = false; document.body.classList.remove('edit-mode'); }
     filterPanel.classList.add('hidden');
     excluded.clear();
+    shareToken = null;
     shareMode = true;
     document.body.classList.add('share-mode');
-    shareHint.classList.remove('hidden');
+    setShareLabels(false);
+    shareBar.classList.remove('hidden');
     renderList();
     tourNotify('share-on');
+
+    // Есть ли уже ссылка? Если да — «Обновить» + «Скопировать», а скрытое в прошлый раз сразу отмечено
+    try {
+      const row = await fetchShareRow();
+      if (!shareMode || !row) return;
+      shareToken = row.token;
+      setShareLabels(true);
+      if (excluded.size === 0 && Array.isArray(row.excluded)) {
+        const now = new Set(items.map((it) => String(it.id)));
+        row.excluded.map(String).filter((id) => now.has(id)).forEach((id) => excluded.add(id));
+        applyShareMarks();
+      }
+    } catch (e) { console.warn('share: could not read the existing link', e); }
   }
 
   function exitShareMode() {
     shareMode = false;
     excluded.clear();
     document.body.classList.remove('share-mode');
-    shareHint.classList.add('hidden');
-    shareBtn.disabled = false;
+    shareBar.classList.add('hidden');
+    shareSave.disabled = false;
+    shareCopy.disabled = false;
     renderList();
   }
 
@@ -952,21 +980,23 @@ document.addEventListener('DOMContentLoaded', () => {
     return Array.from({ length: 32 }, () => Math.floor(Math.random() * 16).toString(16)).join('');
   }
 
-  // Одна постоянная ссылка на владельца: повторный Share обновляет то, что она показывает
-  async function saveSnapshot(snapshot) {
-    const { data: existing, error: readErr } = await sb
-      .from(SHARE_TABLE)
-      .select('token')
-      .eq('owner_id', userId)
-      .maybeSingle();
-    if (readErr) throw readErr;
+  // Строка владельца в shared_lists. Если колонки excluded ещё нет (не выполнен SQL) — читаем без неё.
+  async function fetchShareRow() {
+    let r = await sb.from(SHARE_TABLE).select('token, excluded').eq('owner_id', userId).maybeSingle();
+    if (r.error) r = await sb.from(SHARE_TABLE).select('token').eq('owner_id', userId).maybeSingle();
+    if (r.error) throw r.error;
+    return r.data;
+  }
 
+  // Одна постоянная ссылка на владельца: повторный Share обновляет то, что она показывает
+  async function saveSnapshot(snapshot, excludedIds) {
+    const existing = await fetchShareRow();
     const token = existing?.token || makeToken();
-    const { error } = await sb
-      .from(SHARE_TABLE)
-      .upsert({ owner_id: userId, token, items: snapshot, updated_at: new Date().toISOString() }, { onConflict: 'owner_id' });
+    const row = { owner_id: userId, token, items: snapshot, updated_at: new Date().toISOString() };
+    let { error } = await sb.from(SHARE_TABLE).upsert({ ...row, excluded: excludedIds }, { onConflict: 'owner_id' });
+    if (error) ({ error } = await sb.from(SHARE_TABLE).upsert(row, { onConflict: 'owner_id' }));   // без колонки excluded
     if (error) throw error;
-    return `${SHARE_APP_LINK}?startapp=${token}`;
+    return { link: `${SHARE_APP_LINK}?startapp=${token}`, existed: !!existing?.token };
   }
 
   // Копирование: сначала современный способ (работает и после await), затем запасные
@@ -1001,32 +1031,45 @@ document.addEventListener('DOMContentLoaded', () => {
     return true;
   }
 
+  // «Создать / Обновить ссылку»: сохраняем снимок под тем же токеном и копируем ссылку
   async function finishShare() {
     const snapshot = buildSnapshot();
     if (snapshot.length === 0) {
       showToast(t('nothingShare'));
       return;
     }
-    shareBtn.disabled = true;
+    shareSave.disabled = true;
+    shareCopy.disabled = true;
     try {
-      const linkPromise = saveSnapshot(snapshot);
+      let existed = false;
+      const linkPromise = saveSnapshot(snapshot, Array.from(excluded).map(String)).then((r) => { existed = r.existed; return r.link; });
       linkPromise.catch(() => {}); // ошибку обработаем ниже
       await copyText(linkPromise);
       exitShareMode();
-      showToast(t('linkCopied'));
+      showToast(existed ? t('linkUpdated') : t('linkCopied'));
       tourNotify('share-done');
     } catch (err) {
       console.error(err);
-      shareBtn.disabled = false;
+      shareSave.disabled = false;
+      shareCopy.disabled = false;
       showToast(t('linkFail'));
     }
   }
 
+  // «Скопировать ссылку»: ничего не меняем, просто копируем уже существующую
+  async function copyExistingLink() {
+    if (!shareToken) return;
+    await copyText(Promise.resolve(`${SHARE_APP_LINK}?startapp=${shareToken}`));
+    exitShareMode();
+    showToast(t('linkCopied'));
+  }
+
   shareBtn.addEventListener('click', () => {
-    if (viewerMode) return;
-    if (!shareMode) enterShareMode();
-    else finishShare();
+    if (viewerMode || shareMode) return;   // в режиме выбора завершают кнопки панели
+    enterShareMode();
   });
+  shareSave.addEventListener('click', finishShare);
+  shareCopy.addEventListener('click', copyExistingLink);
   shareCancel.addEventListener('click', exitShareMode);
 
   // ===== Просмотр чужого списка (открыт по ссылке) =====
@@ -1282,19 +1325,20 @@ document.addEventListener('DOMContentLoaded', () => {
   // Хранятся в Supabase (чтобы бот мог их сбросить командой /reset_setting) и дублируются в localStorage.
   async function loadSettings() {
     try {
-      const { data, error } = await sb
-        .from(SETTINGS_TABLE)
-        .select('lang, hide_tour')
-        .eq('user_id', userId)
-        .maybeSingle();
-      if (error) throw error;
+      let r = await sb.from(SETTINGS_TABLE).select('lang, hide_tour, seen_guide').eq('user_id', userId).maybeSingle();
+      let hasGuideCol = !r.error;
+      if (r.error) r = await sb.from(SETTINGS_TABLE).select('lang, hide_tour').eq('user_id', userId).maybeSingle();   // колонки ещё нет
+      if (r.error) throw r.error;
+      const data = r.data;
       // база достижима — она главная (в том числе когда настройки сброшены ботом)
       settings = {
         lang: window.I18N?.[data?.lang] ? data.lang : null,
-        hide_tour: !!data?.hide_tour
+        hide_tour: !!data?.hide_tour,
+        seen_guide: hasGuideCol ? (Number(data?.seen_guide) || 0) : settings.seen_guide
       };
       lsSet(LS_LANG, settings.lang);
       lsSet(LS_HIDE_TOUR, settings.hide_tour ? '1' : null);
+      lsSet(LS_SEEN_GUIDE, String(settings.seen_guide));
     } catch (e) {
       // базы нет (например, не создана таблица) — живём на том, что запомнил браузер
       console.warn('settings: using local copy', e);
@@ -1307,13 +1351,16 @@ document.addEventListener('DOMContentLoaded', () => {
     Object.assign(settings, patch);
     lsSet(LS_LANG, settings.lang);
     lsSet(LS_HIDE_TOUR, settings.hide_tour ? '1' : null);
+    lsSet(LS_SEEN_GUIDE, String(settings.seen_guide || 0));
     try {
-      const { error } = await sb.from(SETTINGS_TABLE).upsert({
+      const row = {
         user_id: userId,
         lang: settings.lang,
         hide_tour: settings.hide_tour,
         updated_at: new Date().toISOString()
-      }, { onConflict: 'user_id' });
+      };
+      let { error } = await sb.from(SETTINGS_TABLE).upsert({ ...row, seen_guide: settings.seen_guide || 0 }, { onConflict: 'user_id' });
+      if (error) ({ error } = await sb.from(SETTINGS_TABLE).upsert(row, { onConflict: 'user_id' }));   // колонки seen_guide ещё нет
       if (error) throw error;
     } catch (e) {
       console.warn('settings: not saved to the database', e);
@@ -1336,6 +1383,35 @@ document.addEventListener('DOMContentLoaded', () => {
         resolve(btn.dataset.lang);
       };
       langOverlay.addEventListener('click', onClick);
+    });
+  }
+
+  // Окно «Вышло обновление»: 'tour' — человек хочет пройти обучение, 'close' — закрыл
+  function askUpdate() {
+    return new Promise((resolve) => {
+      const link = document.getElementById('updateLink');
+      const url = window.updatesUrl || '';
+      link.href = url || '#';
+      link.classList.toggle('hidden', !url);
+      const onLink = (e) => {
+        if (tg?.openLink && url) { e.preventDefault(); tg.openLink(url); }   // в Telegram — во встроенном браузере
+      };
+      const updateOverlay = document.getElementById('updateOverlay');
+      const tourBtn = document.getElementById('updateTour');
+      const closeBtn = document.getElementById('updateClose');
+      const finish = (answer) => {
+        updateOverlay.classList.add('hidden');
+        link.removeEventListener('click', onLink);
+        tourBtn.removeEventListener('click', onTour);
+        closeBtn.removeEventListener('click', onClose);
+        resolve(answer);
+      };
+      const onTour = () => finish('tour');
+      const onClose = () => finish('close');
+      link.addEventListener('click', onLink);
+      tourBtn.addEventListener('click', onTour);
+      closeBtn.addEventListener('click', onClose);
+      updateOverlay.classList.remove('hidden');
     });
   }
 
@@ -1400,7 +1476,7 @@ document.addEventListener('DOMContentLoaded', () => {
     { key: 'tourFiltersTap', sel: '#filterBtn', waitFor: 'filters-open' },
     { key: 'tourFilters', sel: '#filterPanel', panel: true, next: true },
     { key: 'tourShare', sel: '#sharebtn', waitFor: 'share-on' },
-    { key: 'tourShareDo', sel: ['#sharebtn', '.list'], waitFor: 'share-done', skip: 'cancelShare' },
+    { key: 'tourShareDo', sel: ['#shareBar', '.list'], waitFor: 'share-done', skip: 'cancelShare' },
     { key: 'tourEnd', sel: null, next: true, last: true }
   ];
 
@@ -1587,14 +1663,23 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   async function onboarding(listReady) {
-    if (!settings.lang) {
+    const isNewUser = !settings.lang;
+    if (isNewUser) {
       const chosen = await askLanguage();
       lang = chosen;
-      await saveSettings({ lang: chosen });
+      await saveSettings({ lang: chosen, seen_guide: GUIDE_VERSION });   // новичку «что нового» не нужно — он и так знакомится
       applyLang();
     }
     await listReady;               // нужно знать, не чужой ли это список
-    if (viewerMode || settings.hide_tour) return;
+    if (viewerMode) return;
+    // Вышло обновление, требующее гайда (поднята guideVersion в version.js): один раз вместо приглашения на обучение
+    if (!isNewUser && GUIDE_VERSION && (settings.seen_guide || 0) < GUIDE_VERSION) {
+      const answer = await askUpdate();
+      await saveSettings({ seen_guide: GUIDE_VERSION });
+      if (answer === 'tour') startTour();
+      return;
+    }
+    if (settings.hide_tour) return;
     const accepted = await askTour();
     if (accepted) startTour();
   }

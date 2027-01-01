@@ -24,7 +24,15 @@ window.I18N = {
     sortZA: 'Z-A',
     sortLow: 'Lowest price first ↓',
     sortHigh: 'Most expensive first ↑',
-    shareHint: 'Tap a block or group to leave it out. Tap “Share” again to copy the link.',
+    shareCreate: 'Create link',
+    shareUpdate: 'Update link',
+    shareCopy: 'Copy link',
+    shareCancel: 'Cancel',
+    linkUpdated: 'Link updated and copied',
+    updateTitle: 'An update with new features is out!',
+    updateRead: 'See what’s new',
+    updateTour: 'Take the tour',
+    updateClose: 'Close',
 
     // окно записи
     createTitle: 'Create a record',
@@ -83,7 +91,7 @@ window.I18N = {
     tourDrag: 'Hold a record or a whole group and drag it to a new place. This works with the “Base” sorting.',
     tourFooter: 'Left: how many records are shown out of all, and the total price of what you see.',
     tourFilters: 'Filters: show all / groups / single records, limit by price, and sort the list.',
-    tourShare: 'Share: tap it, tap blocks you want to leave out, then tap Share again to copy a link to your list.',
+    tourShare: 'Share: tap it, then tap the blocks you want to leave out. Buttons below create or update your link, copy it again, or cancel. The link stays the same — when you update it, everyone sees the fresh list.',
 
     // интерактивные шаги (нужно что-то нажать)
     tourSkip: 'Skip',
@@ -94,7 +102,7 @@ window.I18N = {
     tourEditExit: 'To leave edit mode, hold “+” again.',
     tourHoldHint: 'A simple tap is not enough — press and hold “+” a bit longer.',
     tourFiltersTap: 'Tap “Filters” to open the panel.',
-    tourShareDo: 'Now tap the blocks you want to leave out, then tap “Share” again to copy the link. Or tap “Skip”.',
+    tourShareDo: 'Now tap the blocks you want to leave out, then tap “Create link” (or “Update link”). The link will be copied. Or tap “Skip”.',
     tourEnd: "That's all! Enjoy your wishlist.",
     sampleTitle: 'Your wish'
   },
@@ -118,7 +126,15 @@ window.I18N = {
     sortZA: 'Я-А',
     sortLow: 'Спочатку дешевші ↓',
     sortHigh: 'Спочатку дорожчі ↑',
-    shareHint: 'Натисніть на блок або групу, щоб не ділитися ними. Натисніть повторно «Поділитись», щоб скопіювати посилання.',
+    shareCreate: 'Створити посилання',
+    shareUpdate: 'Оновити посилання',
+    shareCopy: 'Скопіювати посилання',
+    shareCancel: 'Скасувати',
+    linkUpdated: 'Посилання оновлено й скопійовано',
+    updateTitle: 'Вийшло оновлення з новими функціями!',
+    updateRead: 'Ознайомитись',
+    updateTour: 'Пройти навчання',
+    updateClose: 'Закрити',
 
     createTitle: 'Створення запису',
     editTitle: 'Редагування запису',
@@ -173,7 +189,7 @@ window.I18N = {
     tourDrag: 'Утримуйте запис або цілу групу й перетягніть на нове місце. Працює з базовим сортуванням.',
     tourFooter: 'Ліворуч: скільки записів показано з усіх і загальна сума того, що ви бачите.',
     tourFilters: 'Фільтри: усе / групи / окремі записи, обмеження за ціною та сортування списку.',
-    tourShare: 'Поділитись: натисніть, оберіть блоки, якими не хочете ділитися, і натисніть «Поділитись» ще раз, щоб скопіювати посилання на свій список.',
+    tourShare: 'Поділитись: натисніть, потім оберіть блоки, якими не хочете ділитися. Кнопки внизу створюють або оновлюють ваше посилання, копіюють його ще раз чи скасовують. Посилання лишається тим самим — після оновлення всі бачать свіжий список.',
 
     tourSkip: 'Пропустити',
     tourTitle: 'Опис: коротко напишіть, чого вам хочеться. Це поле обов’язкове.',
@@ -183,7 +199,7 @@ window.I18N = {
     tourEditExit: 'Щоб вийти з режиму редагування, утримуйте «+» ще раз.',
     tourHoldHint: 'Простого натискання мало — утримуйте «+» трохи довше.',
     tourFiltersTap: 'Натисніть «Фільтри», щоб відкрити панель.',
-    tourShareDo: 'Тепер натисніть на блоки, якими не хочете ділитися, і ще раз «Поділитись» — посилання буде скопійовано. Або натисніть «Пропустити».',
+    tourShareDo: 'Тепер натисніть на блоки, якими не хочете ділитися, і «Створити посилання» (або «Оновити посилання») — посилання буде скопійовано. Або натисніть «Пропустити».',
     tourEnd: 'Це все! Приємного користування.',
     sampleTitle: 'Ваше бажання'
   },
@@ -206,7 +222,15 @@ window.I18N = {
     sortZA: 'Я-А',
     sortLow: 'Спачатку танейшыя ↓',
     sortHigh: 'Спачатку даражэйшыя ↑',
-    shareHint: 'Націсніце на блок або групу, каб не дзяліцца імі. Націсніце паўторна «Падзяліцца», каб скапіяваць спасылку.',
+    shareCreate: 'Стварыць спасылку',
+    shareUpdate: 'Абнавіць спасылку',
+    shareCopy: 'Скапіяваць спасылку',
+    shareCancel: 'Скасаваць',
+    linkUpdated: 'Спасылка абноўлена і скапіявана',
+    updateTitle: 'Выйшла абнаўленне з новымі функцыямі!',
+    updateRead: 'Азнаёміцца',
+    updateTour: 'Прайсці навучанне',
+    updateClose: 'Закрыць',
 
     createTitle: 'Стварэнне запісу',
     editTitle: 'Рэдагаванне запісу',
@@ -261,7 +285,7 @@ window.I18N = {
     tourDrag: 'Утрымлівайце запіс або цэлую групу і перацягніце на новае месца. Працуе з базавым сартаваннем.',
     tourFooter: 'Злева: колькі запісаў паказана з усіх і агульная сума таго, што вы бачыце.',
     tourFilters: 'Фільтры: усё / групы / асобныя запісы, абмежаванне па цане і сартаванне спіса.',
-    tourShare: 'Падзяліцца: націсніце, абярыце блокі, якімі не хочаце дзяліцца, і націсніце «Падзяліцца» яшчэ раз, каб скапіяваць спасылку на свой спіс.',
+    tourShare: 'Падзяліцца: націсніце, потым абярыце блокі, якімі не хочаце дзяліцца. Кнопкі ўнізе ствараюць або абнаўляюць вашу спасылку, капіююць яе яшчэ раз ці скасоўваюць. Спасылка застаецца той самай — пасля абнаўлення ўсе бачаць свежы спіс.',
 
     tourSkip: 'Прапусціць',
     tourTitle: 'Апісанне: коратка напішыце, чаго вам хочацца. Гэта поле абавязковае.',
@@ -271,7 +295,7 @@ window.I18N = {
     tourEditExit: 'Каб выйсці з рэжыму рэдагавання, утрымлівайце «+» яшчэ раз.',
     tourHoldHint: 'Простага націску мала — утрымлівайце «+» крыху даўжэй.',
     tourFiltersTap: 'Націсніце «Фільтры», каб адкрыць панэль.',
-    tourShareDo: 'Цяпер націсніце на блокі, якімі не хочаце дзяліцца, і яшчэ раз «Падзяліцца» — спасылка будзе скапіявана. Або націсніце «Прапусціць».',
+    tourShareDo: 'Цяпер націсніце на блокі, якімі не хочаце дзяліцца, і «Стварыць спасылку» (або «Абнавіць спасылку») — спасылка будзе скапіявана. Або націсніце «Прапусціць».',
     tourEnd: 'Гэта ўсё! Прыемнага карыстання.',
     sampleTitle: 'Ваша жаданне'
   }
